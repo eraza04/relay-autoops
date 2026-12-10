@@ -15,6 +15,7 @@ Open `http://127.0.0.1:8000/`. The first protected control prompts for the local
 - `POST /payments` accepts `{"amount":15000}` and returns a synthetic result.
 - `POST /admin/simulate-failure` accepts `gateway_timeout`, `gateway_errors`, `app_errors`, and `off`.
 - `POST /admin/fallback` enables or disables the queued-payment fallback simulation.
+- `POST /admin/incident-event` accepts only `incident_opened`, `recovery_started`, `recovery_mitigated`, `recovery_completed`, and `incident_closed` events; it derives timestamps and payment counts from server-side events and records fallback mitigation without recovery or closure, and rejects closure before verified settlement. Caller-supplied timing and metrics are ignored. It is protected by the same demo secret and intended for the disabled-by-default Logic App workflows.
 - `POST /admin/reset` resets mode and in-memory events.
 - `GET /telemetry` returns the in-memory synthetic event list.
 

@@ -12,25 +12,25 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize payments=count() by bin(TimeGenerated, 1m) | render timechart",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize settled=countif(Name=='payment_success' and tostring(Properties.reason)!='queued_fallback'), queued=countif(Name=='payment_success' and tostring(Properties.reason)=='queued_fallback'), failed=countif(Name=='payment_failed') by bin(TimeGenerated, 1m) | render timechart",
         "size": 0,
-        "title": "Payments processed each minute",
+        "title": "Settled, queued, and failed per minute",
         "queryType": 0,
         "resourceType": "microsoft.operationalinsights/workspaces"
       },
-      "name": "Payments per minute"
+      "name": "Settled, queued, and failed per minute"
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize successes=countif(Name=='payment_success'), attempts=count() by bin(TimeGenerated, 1m) | project TimeGenerated, successRate=100.0*successes/attempts, target=95.0 | render timechart",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize settled=countif(Name=='payment_success' and tostring(Properties.reason)!='queued_fallback'), queued=countif(Name=='payment_success' and tostring(Properties.reason)=='queued_fallback'), failed=countif(Name=='payment_failed') by bin(TimeGenerated, 1m) | extend attempts=settled+failed, settlementRate=iff(attempts==0,real(null),100.0*settled/attempts), acceptanceRate=iff(attempts+queued==0,real(null),100.0*(settled+queued)/(attempts+queued)) | project TimeGenerated, settlementRate, acceptanceRate, target=95.0 | render timechart",
         "size": 0,
-        "title": "Payment success rate (target 95%)",
+        "title": "Settled payment success and queue acceptance (target 95%)",
         "queryType": 0,
         "resourceType": "microsoft.operationalinsights/workspaces"
       },
-      "name": "Success rate"
+      "name": "Settlement versus acceptance rate"
     },
     {
       "type": 3,
@@ -60,9 +60,9 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "AppEvents | where TimeGenerated > ago(7d) and Name in ('incident_opened','incident_closed') | summarize opened=countif(Name=='incident_opened'), closed=countif(Name=='incident_closed') | project openIncidents=max_of(0, opened-closed)",
+        "query": "AppEvents | where TimeGenerated > ago(30d) and Name in ('incident_opened','incident_closed') | summarize opened=countif(Name=='incident_opened'), closed=countif(Name=='incident_closed') by alertId=tostring(Properties.alertId) | summarize openIncidents=sum(max_of(0, opened-closed))",
         "size": 0,
-        "title": "Open payment incidents (automation pending)",
+        "title": "Open incidents, including mitigated awaiting settlement",
         "queryType": 0,
         "resourceType": "microsoft.operationalinsights/workspaces"
       },
@@ -72,13 +72,13 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "AppEvents | where TimeGenerated > ago(30d) and Name == 'recovery_completed' | extend MTTDSeconds=tolong(Properties.mttdSeconds), MTTRSeconds=tolong(Properties.mttrSeconds) | top 1 by TimeGenerated desc | project TimeGenerated, MTTDSeconds, MTTRSeconds",
+        "query": "AppEvents | where TimeGenerated > ago(30d) and Name in ('recovery_completed','recovery_mitigated') | extend RecoveryOutcome=iff(Name=='recovery_mitigated','Mitigated - fallback queued, unsettled','Verified recovery - settled'), MTTDSeconds=tolong(Properties.mttdSeconds), MTTRSeconds=tolong(Properties.mttrSeconds), AcceptanceRate=toReal(Properties.acceptanceRatePercent), SettlementRate=toReal(Properties.settlementRatePercent), Settled=tolong(Properties.settledCount), Queued=tolong(Properties.queuedCount), Failed=tolong(Properties.failedCount) | top 1 by TimeGenerated desc | project TimeGenerated, RecoveryOutcome, MTTDSeconds, MTTRSeconds, AcceptanceRate, SettlementRate, Settled, Queued, Failed",
         "size": 0,
-        "title": "Latest detection and recovery time (seconds)",
+        "title": "Latest recovery or mitigation outcome",
         "queryType": 0,
         "resourceType": "microsoft.operationalinsights/workspaces"
       },
-      "name": "Latest MTTD and MTTR"
+      "name": "Latest incident outcome and timings"
     }
   ]
 }

@@ -23,7 +23,7 @@ $budget = & $azPath rest --method get --url "https://management.azure.com/subscr
 if ($LASTEXITCODE -ne 0 -or $budget.amount -ne 20 -or $budget.threshold -ne 80) { throw 'Verified $20 budget must exist before alerts are deployed.' }
 $workspaceId = & $azPath resource show --resource-group $ResourceGroup --resource-type Microsoft.OperationalInsights/workspaces --name "$SiteName-law" --query id --output tsv
 if ($LASTEXITCODE -ne 0 -or -not $workspaceId) { throw 'Project Log Analytics workspace was not found.' }
-if ($WhatIf) { Write-Output "Preview only: deploy the email action group, two baseline rules, and five saved searches to '$ResourceGroup'. Workbook selected: $IncludeWorkbook."; exit 0 }
+if ($WhatIf) { Write-Output "Preview only: deploy the baseline email action group, baseline rules, and saved searches to '$ResourceGroup'. Workbook selected: $IncludeWorkbook."; exit 0 }
 
 $arguments = @(
   'deployment', 'group', 'create', '--name', 'relay-alerts', '--resource-group', $ResourceGroup,

@@ -3,28 +3,887 @@
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
     "parameters": {
-      "githubOwner": { "type": "String", "defaultValue": "eraza04" },
-      "githubRepository": { "type": "String", "defaultValue": "relay-autoops" },
-      "githubToken": { "type": "SecureString" }
+      "workspaceId": {
+        "type": "String"
+      },
+      "githubToken": {
+        "type": "SecureString"
+      },
+      "autoRecoverUrl": {
+        "type": "SecureString"
+      },
+      "appUrl": {
+        "type": "String"
+      },
+      "simulateFailureSecret": {
+        "type": "SecureString"
+      },
+      "dashboardUrl": {
+        "type": "String"
+      },
+      "runbookUrl": {
+        "type": "String"
+      },
+      "escalationCallbackUrl": {
+        "type": "SecureString"
+      },
+      "escalationEmailRecipient": {
+        "type": "SecureString"
+      }
     },
     "triggers": {
       "alertWebhook": {
         "type": "Request",
         "kind": "Http",
-        "inputs": { "schema": { "type": "object" } }
+        "operationOptions": "Asynchronous",
+        "runtimeConfiguration": {
+          "concurrency": {
+            "runs": 1
+          },
+          "secureData": {
+            "properties": [
+              "inputs",
+              "outputs"
+            ]
+          }
+        },
+        "inputs": {
+          "schema": {
+            "type": "object"
+          }
+        },
+        "conditions": [
+          "@and(or(equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'fired'), equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'resolved')), not(empty(coalesce(triggerBody()?['data']?['essentials']?['originAlertId'], triggerBody()?['essentials']?['originAlertId'], triggerBody()?['data']?['essentials']?['alertId'], triggerBody()?['essentials']?['alertId'], triggerBody()?['data']?['essentials']?['signalFingerprint'], triggerBody()?['essentials']?['signalFingerprint']))))"
+        ]
       }
     },
     "actions": {
-      "Return_received": {
-        "type": "Response",
-        "kind": "Http",
-        "inputs": { "statusCode": 202, "body": { "status": "accepted", "note": "Replace with common-alert parsing, KQL impact query, de-duplication, and GitHub issue creation before deployment." } },
+      "Normalize_common_alert": {
+        "type": "Compose",
+        "inputs": "@coalesce(triggerBody()?['data']?['essentials'], triggerBody()?['essentials'], triggerBody())",
         "runAfter": {}
+      },
+      "Alert_metadata": {
+        "type": "Compose",
+        "inputs": {
+          "rule": "@coalesce(outputs('Normalize_common_alert')?['alertRule'], outputs('Normalize_common_alert')?['alertTargetIDs']?[0], 'unknown-rule')",
+          "alertId": "@coalesce(outputs('Normalize_common_alert')?['alertId'], outputs('Normalize_common_alert')?['correlationId'], concat(coalesce(outputs('Normalize_common_alert')?['alertRule'], 'unknown-rule'), '|', coalesce(triggerBody()?['data']?['alertContext']?['condition']?['windowStartTime'], utcNow())))",
+          "severity": "@coalesce(outputs('Normalize_common_alert')?['severity'], 'Sev3')",
+          "start": "@coalesce(triggerBody()?['data']?['alertContext']?['condition']?['windowStartTime'], triggerBody()?['alertContext']?['condition']?['windowStartTime'], outputs('Normalize_common_alert')?['alertStartTime'], utcNow())",
+          "detected": "@coalesce(outputs('Normalize_common_alert')?['firedDateTime'], utcNow())",
+          "state": "@toLower(coalesce(outputs('Normalize_common_alert')?['monitorCondition'], outputs('Normalize_common_alert')?['monitoringState'], 'unknown'))",
+          "symptom": "@coalesce(outputs('Normalize_common_alert')?['description'], outputs('Normalize_common_alert')?['alertRule'], 'Payment telemetry alert')",
+          "cause": "@toLower(coalesce(triggerBody()?['data']?['customProperties']?['cause'], triggerBody()?['data']?['alertContext']?['customProperties']?['cause'], triggerBody()?['alertContext']?['customProperties']?['cause'], 'unknown'))"
+        },
+        "runAfter": {
+          "Normalize_common_alert": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Query_measured_impact": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@concat('https://api.loganalytics.io/v1/workspaces/', parameters('workspaceId'), '/query')",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "query": "@concat('AppEvents | where TimeGenerated between (datetime(', outputs('Alert_metadata')?['start'], ') .. datetime(', outputs('Alert_metadata')?['detected'], ')) | where Name startswith \"payment_\" and Name endswith \"failed\" | summarize failureStart=min(TimeGenerated), failedPayments=count(), rupeesAtRisk=sum(todouble(Properties.amount)), appFailures=countif(Properties.dependency has \"application\" or Properties.reason has \"app_error\"), gatewayFailures=countif(Properties.dependency has \"mock-gateway\" or Properties.reason has \"timeout\" or Properties.reason has \"gateway_error\")')"
+          },
+          "authentication": {
+            "type": "ManagedServiceIdentity",
+            "audience": "https://api.loganalytics.io"
+          }
+        },
+        "runAfter": {
+          "Alert_metadata": [
+            "Succeeded"
+          ]
+        }
+      },
+      "If_supported_monitor_state": {
+        "type": "If",
+        "expression": "@or(equals(outputs('Alert_metadata')?['state'], 'fired'), equals(outputs('Alert_metadata')?['state'], 'resolved'))",
+        "actions": {
+          "Continue_incident_processing": {
+            "type": "Compose",
+            "inputs": "Supported monitor state",
+            "runAfter": {}
+          }
+        },
+        "else": {
+          "actions": {
+            "Reject_unknown_monitor_state": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 400,
+                "body": {
+                  "status": "ignored",
+                  "reason": "monitor condition must be Fired or Resolved"
+                }
+              },
+              "runAfter": {}
+            }
+          }
+        },
+        "runAfter": {
+          "Alert_metadata": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Alert_instance_id": {
+        "type": "Compose",
+        "inputs": "@coalesce(outputs('Normalize_common_alert')?['originAlertId'], outputs('Normalize_common_alert')?['alertId'], outputs('Normalize_common_alert')?['signalFingerprint'])",
+        "runAfter": {
+          "Alert_metadata": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Failure_timing": {
+        "type": "Compose",
+        "inputs": "@coalesce(string(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[0]), outputs('Alert_metadata')?['start'])",
+        "runAfter": {
+          "Query_measured_impact": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Diagnosed_cause": {
+        "type": "Compose",
+        "inputs": "@if(or(equals(toLower(outputs('Alert_metadata')?['cause']), 'gateway'), equals(toLower(outputs('Alert_metadata')?['cause']), 'gateway-failure-rate')), 'gateway', if(equals(toLower(outputs('Alert_metadata')?['cause']), 'app'), 'app', if(greater(int(coalesce(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[3], 0)), int(coalesce(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[4], 0))), 'app', if(greater(int(coalesce(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[4], 0)), 0), 'gateway', 'unknown'))))",
+        "runAfter": {
+          "Query_measured_impact": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Format_issue_body": {
+        "type": "Compose",
+        "inputs": "@concat('<!-- relay-alert-id: ', outputs('Alert_instance_id'), ' -->\n**Detected:** ', outputs('Alert_metadata')?['detected'], ' UTC / ', convertTimeZone(outputs('Alert_metadata')?['detected'], 'UTC', 'Pakistan Standard Time', 'yyyy-MM-dd HH:mm:ss'), ' PKT\n**Measured failure start:** ', outputs('Failure_timing'), ' UTC\n**Alert rule:** ', outputs('Alert_metadata')?['rule'], '\n**Symptom:** ', outputs('Alert_metadata')?['symptom'], '\n**Suspected cause:** ', outputs('Diagnosed_cause'), '\n**Measured impact:** ', string(coalesce(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[1], 0)), ' failed payments; Rs ', string(coalesce(body('Query_measured_impact')?['tables']?[0]?['rows']?[0]?[2], 0)), ' failed amount in the alert interval. This is measured failed value, not forecast exposure.\n**Dashboard:** ', parameters('dashboardUrl'), '\n**Runbook:** ', parameters('runbookUrl'), '\n\n## Response checklist\n- [x] Detected\n- [ ] Diagnosed\n- [ ] Recovery attempted\n- [ ] Health verified\n- [ ] Closed\n')",
+        "runAfter": {
+          "Failure_timing": [
+            "Succeeded"
+          ],
+          "Diagnosed_cause": [
+            "Succeeded"
+          ]
+        }
+      },
+      "List_open_repo_issues": {
+        "type": "Http",
+        "inputs": {
+          "method": "GET",
+          "uri": "https://api.github.com/repos/eraza04/relay-autoops/issues?state=all&per_page=100&page=1",
+          "headers": {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "relay-autoops-incident-workflow"
+          }
+        },
+        "runAfter": {
+          "Initialize_has_more": [
+            "Succeeded"
+          ],
+          "Format_issue_body": [
+            "Succeeded"
+          ],
+          "If_supported_monitor_state": [
+            "Succeeded"
+          ],
+          "If_alert_id_present": [
+            "Succeeded"
+          ]
+        },
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": [
+              "inputs",
+              "outputs"
+            ]
+          }
+        }
+      },
+      "Initialize_issue_page": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "pageNumber",
+              "type": "integer",
+              "value": 1
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "Initialize_all_issues": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "allIssues",
+              "type": "array",
+              "value": []
+            }
+          ]
+        },
+        "runAfter": {
+          "Initialize_issue_page": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Initialize_has_more": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "hasMoreIssues",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        },
+        "runAfter": {
+          "Initialize_all_issues": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Set_first_page_data": {
+        "type": "SetVariable",
+        "inputs": {
+          "name": "allIssues",
+          "value": "@body('List_open_repo_issues')"
+        },
+        "runAfter": {
+          "List_open_repo_issues": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Set_more_pages": {
+        "type": "SetVariable",
+        "inputs": {
+          "name": "hasMoreIssues",
+          "value": "@equals(length(body('List_open_repo_issues')), 100)"
+        },
+        "runAfter": {
+          "Set_first_page_data": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Fetch_all_issue_pages": {
+        "type": "Until",
+        "expression": "@equals(variables('hasMoreIssues'), false)",
+        "limit": {
+          "count": 100,
+          "timeout": "PT5M"
+        },
+        "actions": {
+          "Increment_page": {
+            "type": "IncrementVariable",
+            "inputs": {
+              "name": "pageNumber",
+              "value": 1
+            },
+            "runAfter": {}
+          },
+          "List_next_page": {
+            "type": "Http",
+            "inputs": {
+              "method": "GET",
+              "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues?state=all&per_page=100&page=', string(variables('pageNumber'))) ",
+              "headers": {
+                "Accept": "application/vnd.github+json",
+                "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "relay-autoops-incident-workflow"
+              }
+            },
+            "runAfter": {
+              "Increment_page": [
+                "Succeeded"
+              ]
+            },
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs",
+                  "outputs"
+                ]
+              }
+            }
+          },
+          "Merge_page": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "allIssues",
+              "value": "@union(variables('allIssues'), body('List_next_page'))"
+            },
+            "runAfter": {
+              "List_next_page": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Set_more_pages_next": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "hasMoreIssues",
+              "value": "@equals(length(body('List_next_page')), 100)"
+            },
+            "runAfter": {
+              "Merge_page": [
+                "Succeeded"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Set_more_pages": [
+            "Succeeded"
+          ]
+        }
+      },
+      "All_repo_issues": {
+        "type": "Compose",
+        "inputs": "@variables('allIssues')",
+        "runAfter": {
+          "Fetch_all_issue_pages": [
+            "Succeeded"
+          ]
+        }
+      },
+      "If_alert_id_present": {
+        "type": "If",
+        "expression": "@not(empty(outputs('Alert_instance_id'))) ",
+        "actions": {
+          "Alert_id_valid": {
+            "type": "Compose",
+            "inputs": "Stable Azure alert ID present",
+            "runAfter": {}
+          }
+        },
+        "else": {
+          "actions": {
+            "Reject_missing_alert_id": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 400,
+                "body": {
+                  "status": "ignored",
+                  "reason": "Azure alert instance ID is required for safe deduplication"
+                }
+              },
+              "runAfter": {}
+            }
+          }
+        },
+        "runAfter": {
+          "If_supported_monitor_state": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Find_duplicate": {
+        "type": "Query",
+        "inputs": {
+          "from": "@outputs('All_repo_issues')",
+          "where": "@contains(coalesce(item()?['body'], ''), concat('<!-- relay-alert-id: ', outputs('Alert_instance_id'), ' -->'))"
+        },
+        "runAfter": {
+          "All_repo_issues": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Existing_issue": {
+        "type": "Compose",
+        "inputs": "@first(body('Find_duplicate'))",
+        "runAfter": {
+          "Find_duplicate": [
+            "Succeeded"
+          ]
+        }
+      },
+      "If_duplicate": {
+        "type": "If",
+        "expression": "@greater(length(body('Find_duplicate')), 0)",
+        "actions": {
+          "Comment_existing": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(outputs('Existing_issue')?['number']), '/comments')",
+              "headers": {
+                "Accept": "application/vnd.github+json",
+                "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "relay-autoops-incident-workflow"
+              },
+              "body": {
+                "body": "@concat('Duplicate alert received (', outputs('Alert_metadata')?['state'], ').\n\n', outputs('Format_issue_body'))"
+              }
+            },
+            "runAfter": {},
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs",
+                  "outputs"
+                ]
+              }
+            }
+          },
+          "If_existing_resolved": {
+            "type": "If",
+            "expression": "@equals(outputs('Alert_metadata')?['state'], 'resolved')",
+            "actions": {
+              "Call_recovery_resolved": {
+                "type": "Http",
+                "inputs": {
+                  "method": "POST",
+                  "uri": "@parameters('autoRecoverUrl')",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "body": {
+                    "issueNumber": "@outputs('Existing_issue')?['number']",
+                    "title": "@outputs('Existing_issue')?['title']",
+                    "rule": "@outputs('Alert_metadata')?['rule']",
+                    "alertId": "@outputs('Alert_instance_id')",
+                    "cause": "@outputs('Diagnosed_cause')",
+                    "startTime": "@outputs('Failure_timing')",
+                    "detectedTime": "@outputs('Alert_metadata')?['detected']",
+                    "state": "@outputs('Alert_metadata')?['state']"
+                  }
+                },
+                "runAfter": {},
+                "runtimeConfiguration": {
+                  "secureData": {
+                    "properties": [
+                      "inputs",
+                      "outputs"
+                    ]
+                  }
+                }
+              },
+              "Escalate_resolved_recovery_callback_failure": {
+                "type": "Http",
+                "inputs": {
+                  "method": "POST",
+                  "uri": "@parameters('escalationCallbackUrl')",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "body": {
+                    "subject": "Relay resolved alert could not reach recovery workflow",
+                    "to": "@parameters('escalationEmailRecipient')",
+                    "alertId": "@outputs('Alert_instance_id')",
+                    "rule": "@outputs('Alert_metadata')?['rule']"
+                  }
+                },
+                "runAfter": {
+                  "Call_recovery_resolved": [
+                    "Failed",
+                    "TimedOut"
+                  ]
+                },
+                "runtimeConfiguration": {
+                  "secureData": {
+                    "properties": [
+                      "inputs",
+                      "outputs"
+                    ]
+                  }
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "Comment_existing": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Escalate_duplicate_comment_failure": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@parameters('escalationCallbackUrl')",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "subject": "Relay duplicate incident GitHub comment failed",
+                "to": "@parameters('escalationEmailRecipient')",
+                "alertId": "@outputs('Alert_instance_id')",
+                "rule": "@outputs('Alert_metadata')?['rule']"
+              }
+            },
+            "runAfter": {
+              "Comment_existing": [
+                "Failed",
+                "TimedOut"
+              ]
+            },
+            "runtimeConfiguration": {
+              "secureData": {
+                "properties": [
+                  "inputs",
+                  "outputs"
+                ]
+              }
+            }
+          }
+        },
+        "else": {
+          "actions": {
+            "If_alert_is_fired": {
+              "type": "If",
+              "expression": "@not(equals(outputs('Alert_metadata')?['state'], 'resolved'))",
+              "actions": {
+                "Create_issue": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "https://api.github.com/repos/eraza04/relay-autoops/issues",
+                    "headers": {
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "relay-autoops-incident-workflow"
+                    },
+                    "body": {
+                      "title": "@concat('[', toUpper(outputs('Alert_metadata')?['severity']), '] ', outputs('Alert_metadata')?['rule'], ': ', outputs('Alert_metadata')?['symptom'])",
+                      "body": "@outputs('Format_issue_body')",
+                      "labels": [
+                        "incident",
+                        "auto-opened",
+                        "@if(equals(toLower(outputs('Alert_metadata')?['severity']), 'sev1'), 'sev1', 'sev2')"
+                      ]
+                    }
+                  },
+                  "runAfter": {},
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Record_incident_opened": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@concat(parameters('appUrl'), '/admin/incident-event')",
+                    "headers": {
+                      "Content-Type": "application/json",
+                      "X-Simulate-Secret": "@parameters('simulateFailureSecret')"
+                    },
+                    "body": {
+                      "eventType": "incident_opened",
+                      "alertId": "@outputs('Alert_instance_id')"
+                    }
+                  },
+                  "runAfter": {
+                    "Create_issue": [
+                      "Succeeded"
+                    ]
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Call_recovery_new": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('autoRecoverUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "issueNumber": "@body('Create_issue')?['number']",
+                      "title": "@body('Create_issue')?['title']",
+                      "rule": "@outputs('Alert_metadata')?['rule']",
+                      "alertId": "@outputs('Alert_instance_id')",
+                      "cause": "@outputs('Diagnosed_cause')",
+                      "startTime": "@outputs('Failure_timing')",
+                      "detectedTime": "@outputs('Alert_metadata')?['detected']",
+                      "state": "@outputs('Alert_metadata')?['state']"
+                    }
+                  },
+                  "runAfter": {
+                    "Create_issue": [
+                      "Succeeded"
+                    ],
+                    "Record_incident_opened": [
+                      "Succeeded"
+                    ]
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Escalate_issue_creation_failure": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('escalationCallbackUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "subject": "Relay incident issue creation failed in GitHub",
+                      "to": "@parameters('escalationEmailRecipient')",
+                      "alertId": "@outputs('Alert_instance_id')",
+                      "rule": "@outputs('Alert_metadata')?['rule']"
+                    }
+                  },
+                  "runAfter": {
+                    "Create_issue": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Escalate_opened_telemetry_failure": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('escalationCallbackUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "subject": "Relay incident opened telemetry write failed",
+                      "to": "@parameters('escalationEmailRecipient')",
+                      "alertId": "@outputs('Alert_instance_id')",
+                      "rule": "@outputs('Alert_metadata')?['rule']"
+                    }
+                  },
+                  "runAfter": {
+                    "Record_incident_opened": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Escalate_recovery_callback_failure": {
+                  "type": "Http",
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('escalationCallbackUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "subject": "Relay new incident could not reach recovery workflow",
+                      "to": "@parameters('escalationEmailRecipient')",
+                      "alertId": "@outputs('Alert_instance_id')",
+                      "rule": "@outputs('Alert_metadata')?['rule']"
+                    }
+                  },
+                  "runAfter": {
+                    "Call_recovery_new": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "No_open_issue_to_close": {
+                    "type": "Compose",
+                    "inputs": "Resolved alert received with no matching open repo issue; no issue created.",
+                    "runAfter": {}
+                  }
+                },
+                "runAfter": {}
+              }
+            }
+          },
+          "runAfter": {}
+        },
+        "runAfter": {
+          "Existing_issue": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Escalate_issue_list_failure": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@parameters('escalationCallbackUrl')",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "subject": "Relay incident lookup failed in GitHub",
+            "to": "@parameters('escalationEmailRecipient')",
+            "alertId": "@outputs('Alert_instance_id')",
+            "rule": "@outputs('Alert_metadata')?['rule']"
+          }
+        },
+        "runAfter": {
+          "List_open_repo_issues": [
+            "Failed",
+            "TimedOut"
+          ]
+        },
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": [
+              "inputs",
+              "outputs"
+            ]
+          }
+        }
+      },
+      "Escalate_issue_pagination_failure": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@parameters('escalationCallbackUrl')",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "subject": "Relay incident GitHub pagination failed",
+            "to": "@parameters('escalationEmailRecipient')",
+            "alertId": "@outputs('Alert_instance_id')",
+            "rule": "@outputs('Alert_metadata')?['rule']"
+          }
+        },
+        "runAfter": {
+          "Fetch_all_issue_pages": [
+            "Failed",
+            "TimedOut"
+          ]
+        },
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": [
+              "inputs",
+              "outputs"
+            ]
+          }
+        }
+      },
+      "Escalate_measured_impact_failure": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@parameters('escalationCallbackUrl')",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "subject": "Relay incident impact query failed",
+            "to": "@parameters('escalationEmailRecipient')",
+            "alertId": "@outputs('Alert_instance_id')",
+            "rule": "@outputs('Alert_metadata')?['rule']"
+          }
+        },
+        "runAfter": {
+          "Query_measured_impact": [
+            "Failed",
+            "TimedOut"
+          ]
+        },
+        "runtimeConfiguration": {
+          "secureData": {
+            "properties": [
+              "inputs",
+              "outputs"
+            ]
+          }
+        }
       }
     },
     "outputs": {}
   },
   "parameters": {
-    "githubToken": { "referenceName": "githubToken", "type": "SecureString" }
+    "workspaceId": {
+      "value": ""
+    },
+    "appUrl": {
+      "value": ""
+    },
+    "githubToken": {
+      "referenceName": "githubToken",
+      "type": "SecureString"
+    },
+    "simulateFailureSecret": {
+      "referenceName": "simulateFailureSecret",
+      "type": "SecureString"
+    },
+    "autoRecoverUrl": {
+      "value": ""
+    },
+    "dashboardUrl": {
+      "value": ""
+    },
+    "runbookUrl": {
+      "value": ""
+    },
+    "escalationCallbackUrl": {
+      "referenceName": "escalationCallbackUrl",
+      "type": "SecureString"
+    },
+    "escalationEmailRecipient": {
+      "referenceName": "escalationEmailRecipient",
+      "type": "SecureString"
+    }
   }
 }

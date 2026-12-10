@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 4 0 R /B 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 3140 >>
+stream
+0.05 0.27 0.25 rg 48 810 499 5 re f
+0.05 0.27 0.25 rg BT /B 25 Tf 48 788 Td (Relay AutoOps) Tj ET
+0.12 0.17 0.2 rg BT /B 13 Tf 48 757 Td (What the baseline proves and what earns extra credit) Tj ET
+0.05 0.27 0.25 rg BT /B 16 Tf 48 728 Td (The scenario) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 706 Td (A fictional Pakistani bank faces a salary-day rush. Relay sends fake) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 689 Td (payments through a mock gateway. Simulated timeouts make transfers) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 672 Td (fail and slow down, giving Azure real telemetry to detect.) Tj ET
+0.05 0.27 0.25 rg BT /B 16 Tf 48 645 Td (Baseline | Detect and notify) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 623 Td (1. Application Insights collects requests and payment events.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 606 Td (2. Log Analytics lets you investigate with five saved KQL queries.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 589 Td (3. Azure Monitor fires two rules and routes them to the email action group.) Tj ET
+0.12 0.17 0.2 rg BT /B 12 Tf 48 562 Td (HTTP 5xx errors) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 544 Td (More than 5 server errors in 5 minutes. Fired at 5:35 PM in your screenshot.) Tj ET
+0.12 0.17 0.2 rg BT /B 12 Tf 48 527 Td (Slow responses) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 509 Td (Average response time above 2 seconds in 5 minutes. Fired at 5:37 PM.) Tj ET
+0.12 0.17 0.2 rg BT /B 12 Tf 48 482 Td (Evidence still needed) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 464 Td (Capture a received alert email with its rule name and timestamp, plus) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 447 Td (Metrics Explorer charts for requests, HTTP errors, and response time.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 430 Td (The action group welcome email confirms enrollment only.) Tj ET
+0.05 0.27 0.25 rg BT /B 16 Tf 48 403 Td (Over and above | Respond automatically) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 381 Td (Built: manual fallback queues new transfers, and the manager workbook) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 364 Td (shows payment performance, the 95% target, and failed value.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 347 Td (Illustrative exposure: 500 payments/min x Rs 15,000 = Rs 7.5M per) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 330 Td (fully failed minute. This is payment value at risk, not measured loss.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 303 Td (Still to finish: deploy and verify business alerts for success below 95%,) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 286 Td (gateway failures above 20%, and zero payments during a configured window.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 269 Td (Connect Logic Apps and GitHub to open an incident, take a recovery action,) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 252 Td (check the outcome, then close or escalate the issue. Run three incidents) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 235 Td (and record detection and recovery times.) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 208 Td (Taking a screenshot of a fired rule proves detection. Showing an incident) Tj ET
+0.12 0.17 0.2 rg BT /R 11 Tf 48 191 Td (recover and close automatically proves the extra-credit workflow.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000249 00000 n 
+0000000319 00000 n 
+0000000394 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3585
+%%EOF
