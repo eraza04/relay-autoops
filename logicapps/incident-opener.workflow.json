@@ -35,7 +35,6 @@
       "alertWebhook": {
         "type": "Request",
         "kind": "Http",
-        "operationOptions": "Asynchronous",
         "runtimeConfiguration": {
           "concurrency": {
             "runs": 1
@@ -53,7 +52,9 @@
           }
         },
         "conditions": [
-          "@and(or(equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'fired'), equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'resolved')), not(empty(coalesce(triggerBody()?['data']?['essentials']?['originAlertId'], triggerBody()?['essentials']?['originAlertId'], triggerBody()?['data']?['essentials']?['alertId'], triggerBody()?['essentials']?['alertId'], triggerBody()?['data']?['essentials']?['signalFingerprint'], triggerBody()?['essentials']?['signalFingerprint']))))"
+          {
+            "expression": "@and(or(equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'fired'), equals(toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], triggerBody()?['essentials']?['monitorCondition'], triggerBody()?['monitorCondition'], 'unknown')), 'resolved')), not(empty(coalesce(triggerBody()?['data']?['essentials']?['originAlertId'], triggerBody()?['essentials']?['originAlertId'], triggerBody()?['data']?['essentials']?['alertId'], triggerBody()?['essentials']?['alertId'], triggerBody()?['data']?['essentials']?['signalFingerprint'], triggerBody()?['essentials']?['signalFingerprint']))))"
+          }
         ]
       }
     },
@@ -98,7 +99,7 @@
           }
         },
         "runAfter": {
-          "Alert_metadata": [
+          "Alert_instance_id": [
             "Succeeded"
           ]
         }
@@ -116,21 +117,17 @@
         "else": {
           "actions": {
             "Reject_unknown_monitor_state": {
-              "type": "Response",
-              "kind": "Http",
+              "type": "Compose",
               "inputs": {
-                "statusCode": 400,
-                "body": {
-                  "status": "ignored",
-                  "reason": "monitor condition must be Fired or Resolved"
-                }
+                "status": "ignored",
+                "reason": "monitor condition must be Fired or Resolved"
               },
               "runAfter": {}
             }
           }
         },
         "runAfter": {
-          "Alert_metadata": [
+          "Alert_instance_id": [
             "Succeeded"
           ]
         }
@@ -326,10 +323,10 @@
             "type": "SetVariable",
             "inputs": {
               "name": "allIssues",
-              "value": "@union(variables('allIssues'), body('List_next_page'))"
+              "value": "@outputs('Compose_merged_page')"
             },
             "runAfter": {
-              "List_next_page": [
+              "Compose_merged_page": [
                 "Succeeded"
               ]
             }
@@ -342,6 +339,15 @@
             },
             "runAfter": {
               "Merge_page": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Compose_merged_page": {
+            "type": "Compose",
+            "inputs": "@union(variables('allIssues'), body('List_next_page'))",
+            "runAfter": {
+              "List_next_page": [
                 "Succeeded"
               ]
             }
@@ -375,14 +381,10 @@
         "else": {
           "actions": {
             "Reject_missing_alert_id": {
-              "type": "Response",
-              "kind": "Http",
+              "type": "Compose",
               "inputs": {
-                "statusCode": 400,
-                "body": {
-                  "status": "ignored",
-                  "reason": "Azure alert instance ID is required for safe deduplication"
-                }
+                "status": "ignored",
+                "reason": "Azure alert instance ID is required for safe deduplication"
               },
               "runAfter": {}
             }
@@ -747,12 +749,10 @@
                     "inputs": "Resolved alert received with no matching open repo issue; no issue created.",
                     "runAfter": {}
                   }
-                },
-                "runAfter": {}
+                }
               }
             }
-          },
-          "runAfter": {}
+          }
         },
         "runAfter": {
           "Existing_issue": [

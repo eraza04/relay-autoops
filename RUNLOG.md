@@ -124,3 +124,20 @@
 - Added the new mitigation, action group, no-payments row, and workbook outcome expectations to `scripts/validate-incident-contracts.js` and `scripts/validate-incident-events.js`. No Azure, GitHub, or email calls were made.
 
 - Final local verification for this follow-up: both workflow JSON files and workbook JSON parsed; static and loopback mitigation contracts passed; Node syntax and every infrastructure PowerShell parser passed; all seven `infra/*.bicep` templates compiled with Azure CLI Bicep 0.49.2; and `git diff --check` passed. No deployment, GitHub push, or email send was performed; Log Analytics KQL execution and actual action-group receiver delivery remain unverified until authorized evidence runs.
+
+## Email escalation foundation
+
+- Registered Microsoft.Communication after explicit subscription approval. Azure CLI reported Succeeded for the Relay Email Communication Service, Communication Service, Azure-managed sender domain, and domain linking in rg-relay-autoops.
+- Relay workflow integration, mail delivery, and end-to-end failure evidence remain pending.
+
+## 2026-12-11 - Incident workflow deployment
+
+- Deployed the Azure Communication Email connector and escalation Logic App. The first relay request returned HTTP 202 but its connector action failed with HTTP 404. Added the connector API version and started a redeployment. Delivery remains unverified.
+- Corrected live Azure workflow schema, dependency ordering, pagination variable assignment, and request acknowledgement errors. Azure reported successful deployment of both disabled incident workflows and scoped role assignments. Configured the signed recovery callback in the ignored parameter file and redeployed successfully.
+- Deployed the separate incident email and webhook action group. Local incident contract check passed. Business rule activation and full failure testing remain pending.
+
+## 2026-12-11 - First full test preflight
+
+- Owner approved the first full simulated failure test. The updated mail relay accepted a smoke request and Azure reported the relay run Succeeded. Inbox delivery has not been confirmed.
+- Azure rejected two business rule queries. Separated the KQL calculations and used a five-minute evaluation frequency for query compatibility, then submitted the corrected business rule deployment.
+- Live health was healthy. A harmless authenticated probe of POST /admin/incident-event returned 404. The full failure simulation is pending deployment of the current app code under the project resource modification rule.

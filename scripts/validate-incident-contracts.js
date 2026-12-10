@@ -16,7 +16,7 @@ assert.equal(opener.definition.parameters.escalationEmailRecipient.type,'SecureS
 assert.ok(!opener.definition.actions.Find_duplicate.inputs.where.includes("item()?['state']"));
 assert.deepEqual(alert.runtimeConfiguration.secureData.properties,['inputs','outputs']);
 assert.equal(alert.conditions.length,1);
-assert.match(alert.conditions[0],/fired/); assert.match(alert.conditions[0],/resolved/); assert.match(alert.conditions[0],/originAlertId/);
+assert.match(alert.conditions[0].expression,/fired/); assert.match(alert.conditions[0].expression,/resolved/); assert.match(alert.conditions[0].expression,/originAlertId/);
 assert.match(bicep,/@secure\(\)\s+param recoveryCallbackUrl string/);
 assert.match(bicep,/autoRecoverUrl: \{ value: recoveryCallbackUrl \}/);
 assert.match(deploy,/recoveryCallbackUrl/);

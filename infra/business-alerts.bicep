@@ -21,13 +21,13 @@ resource paymentSuccess 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     description: 'Payment success rate fell below the 95% business threshold.'
     enabled: true
     severity: 1
-    evaluationFrequency: 'PT1M'
+    evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
     scopes: [ workspaceResourceId ]
     criteria: {
       allOf: [
         {
-          query: 'AppEvents | where TimeGenerated > ago(5m) | where Name in ("payment_success","payment_failed") | summarize settled=countif(Name=="payment_success" and tostring(Properties.reason)!="queued_fallback"), failed=countif(Name=="payment_failed") | extend attempts=settled+failed, successRate=iff(attempts==0,100.0,100.0*settled/attempts) | where successRate < 95'
+          query: 'AppEvents | where TimeGenerated > ago(5m) | where Name in ("payment_success","payment_failed") | summarize settled=countif(Name=="payment_success" and tostring(Properties.reason)!="queued_fallback"), failed=countif(Name=="payment_failed") | extend attempts=settled+failed | extend successRate=iff(attempts==0,100.0,100.0*settled/attempts) | where successRate < 95'
           timeAggregation: 'Count'
           operator: 'GreaterThan'
           threshold: 0
@@ -49,7 +49,7 @@ resource noPayments 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     description: 'No payment_attempt events appeared in the last 5 minutes; the scalar count is materialized as a row even when input is empty.'
     enabled: true
     severity: 1
-    evaluationFrequency: 'PT1M'
+    evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
     scopes: [ workspaceResourceId ]
     criteria: {
@@ -77,7 +77,7 @@ resource gatewayFailures 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     description: 'Gateway errors exceed 20%; identify app errors separately from dependency errors.'
     enabled: true
     severity: 2
-    evaluationFrequency: 'PT1M'
+    evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
     scopes: [ workspaceResourceId ]
     criteria: {

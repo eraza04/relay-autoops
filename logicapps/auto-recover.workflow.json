@@ -35,7 +35,6 @@
       "recoveryRequest": {
         "type": "Request",
         "kind": "Http",
-        "operationOptions": "Asynchronous",
         "runtimeConfiguration": {
           "concurrency": {
             "runs": 1
@@ -88,7 +87,9 @@
           }
         },
         "conditions": [
-          "@or(equals(toLower(triggerBody()?['state']), 'fired'), equals(toLower(triggerBody()?['state']), 'resolved'))"
+          {
+            "expression": "@or(equals(toLower(triggerBody()?['state']), 'fired'), equals(toLower(triggerBody()?['state']), 'resolved'))"
+          }
         ]
       }
     },
@@ -1303,8 +1304,7 @@
                 }
               }
             }
-          },
-          "runAfter": {}
+          }
         },
         "runAfter": {}
       }
