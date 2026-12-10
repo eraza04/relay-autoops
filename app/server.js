@@ -91,16 +91,126 @@ function page() {
   const failedValue = state.events.filter((e) => e.name === 'payment_failed').reduce((sum, e) => sum + e.amount, 0);
   const gatewayErrors = failures - counts.app_error;
   const degraded = state.mode !== 'off' && !state.fallback;
-  const statusLabel = state.fallback ? 'Fallback active · new payments queued' : degraded ? 'Degraded · simulated failures active' : 'All systems operational';
-  const modeLabel = state.mode === 'off' ? 'No simulated failure' : state.mode.replaceAll('_', ' ');
-  const rows = state.events.slice(-12).reverse().map((e) => `<tr><td>${activityTime.format(new Date(e.time))}</td><td>${e.name.replaceAll('_', ' ')}</td><td>Rs ${(e.amount || 0).toLocaleString('en-PK')}</td><td>${e.reason === 'queued_fallback' ? 'Queued · delayed' : e.reason || (e.name === 'payment_success' ? 'Settled' : e.name === 'payment_attempt' ? 'Submitted' : '—')}</td></tr>`).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Relay | AutoOps demo</title><style>
-:root{--ink:#14242d;--muted:#5d6d72;--paper:#f4f6f3;--line:#dce4df;--green:#197257;--red:#bd493f}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}header{background:#122d32;color:#fff;padding:20px max(22px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:750;letter-spacing:.02em}.brand span{color:#79d4a7}header small{color:#c4d5d3}main{max-width:1120px;margin:28px auto;padding:0 22px}.intro{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}h1{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:0 0 6px}p{margin:0;color:var(--muted)}.status{border-radius:999px;background:#e0efe8;color:var(--green);padding:8px 13px;font-weight:700;max-width:100%}.status.bad{background:#fae7e3;color:var(--red)}.banner{background:#fff5dc;border:1px solid #efd79a;border-radius:12px;padding:14px 17px;margin:0 0 16px}.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.step{font-size:13px;font-weight:650;color:var(--muted);padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:#fff}.step.active{color:var(--green);border-color:#91c4aa;background:#e8f4ed}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 10px #14242d08;min-width:0}.metric{grid-column:span 3}.metric label{display:block;color:var(--muted);font-size:13px}.metric strong{font-size:clamp(22px,3vw,29px);display:block;margin-top:5px;overflow-wrap:anywhere}.metric em{font-style:normal;font-size:12px;color:var(--muted)}.wide{grid-column:span 6}.primary-flow{border-top:4px solid var(--green)}h2{font-size:18px;margin:0 0 5px}.section-note{margin-bottom:12px;font-size:13px}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button{border:1px solid #cbd6d0;background:#fff;color:var(--ink);padding:10px 13px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer;min-height:44px}button:hover{border-color:var(--green);background:#f4faf6}button:focus-visible,input:focus-visible{outline:3px solid #e0a634;outline-offset:2px}button:disabled{opacity:.6;cursor:wait}button.primary{background:var(--green);color:white;border-color:var(--green)}button.primary:hover{background:#105d45}input{padding:10px;border:1px solid #aebcb5;border-radius:8px;width:100%;margin:5px 0 8px;font:inherit;min-height:44px}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1fr);gap:10px;align-items:center;margin:9px 0}.note{font-size:12px;color:var(--muted)}.feedback{min-height:24px;color:var(--green);font-weight:650}.feedback.error{color:var(--red)}.metric-foot{display:block;margin-top:4px}table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}th,td{padding:10px 7px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650;background:#f7f9f7}code{background:#eef2ef;padding:2px 5px;border-radius:4px}.table-wrap{overflow-x:auto}.impact{background:#f7faf8}.mobile-full{grid-column:span 12}@media(max-width:850px){.metric{grid-column:span 6}.wide{grid-column:span 12}}@media(max-width:520px){main{padding:0 14px;margin:20px auto}header{padding:16px 14px;align-items:flex-start;gap:12px;flex-direction:column}.intro{align-items:flex-start;flex-direction:column}.metric{grid-column:span 12}.row{grid-template-columns:1fr}.step{font-size:12px}.card{padding:15px}}</style></head><body>
-<header><div class="brand">relay<span>·</span>autoops</div><small>Payment reliability demo · synthetic data</small></header><main><div class="intro"><div><h1>Salary day payment operations</h1><p>Follow the incident: send payments, simulate a gateway issue, switch to fallback, then restore.</p></div><div class="status ${degraded ? 'bad' : ''}" role="status" aria-live="polite">${statusLabel}</div></div>
-${state.fallback ? '<div class="banner"><strong>Fallback is protecting new payment attempts.</strong> They are accepted into the demo queue and are not counted as settled payments. Clear the simulated failure, then disable fallback to restore normal processing.</div>' : ''}<nav class="steps" aria-label="Demo progress"><span class="step ${total === 0 ? 'active' : ''}">1 · Send payments</span><span class="step ${state.mode !== 'off' ? 'active' : ''}">2 · Simulate failure</span><span class="step ${state.fallback ? 'active' : ''}">3 · Enable fallback</span><span class="step ${state.mode === 'off' && !state.fallback ? 'active' : ''}">4 · Restore</span></nav><section class="grid" aria-label="Payment demo dashboard"><div class="card metric"><label>Settled payment success rate</label><strong>${rateLabel}</strong><em>Settled versus failed only · target ≥ 95%</em></div><div class="card metric"><label>Settled payments</label><strong>${successes}</strong><em>Completed successfully since app start</em></div><div class="card metric"><label>Queued for later</label><strong>${queued.length}</strong><em>Accepted during fallback; not settled yet</em></div><div class="card metric"><label>Failed value recorded</label><strong>Rs ${failedValue.toLocaleString('en-PK')}</strong><em>Historical failed attempts · session total</em></div>
-<div class="card wide primary-flow"><h2>1. Send customer payments</h2><p class="section-note">Use a synthetic transfer amount. The batch sends 20 demo payments at Rs 15,000 each.</p><div class="row"><label for="amount">Transfer amount (PKR)</label><input id="amount" type="number" min="1" max="1000000" value="15000" inputmode="numeric"></div><div class="buttons"><button class="primary" onclick="pay()">Send one payment</button><button onclick="traffic()">Send 20 payments</button></div><p id="feedback" class="feedback" role="status" aria-live="polite"></p><p class="note">Synthetic data only. No external payment gateway is called.</p></div>
-<div class="card wide"><h2>2. Simulate an incident and recover</h2><p class="section-note">Break the mock gateway, enable fallback, then clear failures and turn fallback off.</p><div class="buttons"><button onclick="mode('gateway_timeout')">Simulate gateway timeout</button><button onclick="mode('gateway_errors')">Simulate 60% gateway errors</button><button onclick="mode('app_errors')">Simulate app errors</button><button onclick="mode('off')">Clear simulated failures</button></div><div class="row"><span><strong>Fallback protection</strong><br><span class="note">Queues new attempts while the service recovers.</span></span><button onclick="fallback()">${state.fallback ? 'Disable fallback' : 'Enable fallback'}</button></div><p id="controlFeedback" class="feedback" role="status" aria-live="polite"></p><p class="note">Protected controls use <code>X-Simulate-Secret</code> and only affect mock behavior.</p></div>
-<div class="card wide impact"><h2>Estimated exposure assumption</h2><p><b>${peakPaymentsPerMinute} payments per minute × Rs ${averagePaymentRupees.toLocaleString('en-PK')} average amount = Rs ${(peakPaymentsPerMinute * averagePaymentRupees).toLocaleString('en-PK')} at risk per failed minute.</b></p><p class="note">Illustrative assumption, not actual bank data or measured loss.</p></div><div class="card mobile-full"><h2>Current simulation status</h2><p><strong>Failure mode:</strong> ${modeLabel}</p><p><strong>Fallback:</strong> ${state.fallback ? 'On · new attempts queued' : 'Off'}</p><p class="note metric-foot">App errors: ${counts.app_error} · Gateway errors: ${gatewayErrors}</p><p class="note metric-foot">Counters above show recorded session totals, not a live rate.</p></div><div class="card mobile-full"><h2>Recent activity <span class="note">(latest 12 · Pakistan Standard Time)</span></h2><div class="table-wrap"><table><thead><tr><th scope="col">PKT</th><th scope="col">Event</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No activity yet. Start with a demo payment above.</td></tr>'}</tbody></table></div></div></section></main>
+  const statusLabel = state.fallback ? 'Fallback active' : degraded ? 'Service degraded' : 'All systems operational';
+  const modeLabels = { off: 'Normal', gateway_timeout: 'Gateway timeout', gateway_errors: 'Gateway errors', app_errors: 'Application errors' };
+  const modeLabel = modeLabels[state.mode];
+  const rows = state.events.slice(-12).reverse().map((event) => {
+    const isQueued = event.reason === 'queued_fallback';
+    const outcome = isQueued ? 'Queued' : event.name === 'payment_success' ? 'Settled' :
+      event.name === 'payment_failed' ? (event.reason || 'Failed').replaceAll('_', ' ') :
+      event.name === 'payment_attempt' ? 'Submitted' : '—';
+    const tone = isQueued ? 'amber' : event.name === 'payment_success' ? 'green' :
+      event.name === 'payment_failed' ? 'red' : 'neutral';
+    return `<tr><td class="time">${activityTime.format(new Date(event.time))}</td><td>${event.name.replaceAll('_', ' ')}</td><td class="amount">${event.amount ? 'Rs ' + event.amount.toLocaleString('en-PK') : '—'}</td><td><span class="pill ${tone}">${outcome}</span></td></tr>`;
+  }).join('');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Payment operations</title>
+<style>
+:root{color-scheme:light;--ink:#17233b;--muted:#55647e;--line:#e0e7f2;--bg:#f2f5fb;--blue:#284ed2;--green:#087951;--red:#a93046;--amber:#8a560c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header{background:#101b36;color:#fff}
+.top,main{max-width:1232px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
+.top{min-height:66px;display:flex;align-items:center;gap:13px}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#6177ff;color:white;font-size:23px;font-weight:850}
+.brand{font-size:20px;font-weight:750;letter-spacing:-.04em}
+.brand-context{margin-left:auto;font-size:12px;color:#b8c6df}
+main{padding-block:28px 48px}
+.hero{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:180px;margin-bottom:18px;padding:clamp(22px,4vw,36px);border-radius:22px;background:linear-gradient(115deg,#15234b,#203b8e);color:white}
+.hero::after{content:"";position:absolute;z-index:-1;width:450px;height:450px;right:-108px;top:-185px;border:1px solid #ffffff25;border-radius:50%;box-shadow:0 0 0 40px #ffffff09,0 0 0 85px #ffffff08,0 0 0 130px #ffffff07}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.055em;line-height:1.05;margin-bottom:10px}
+h2{font-size:19px;letter-spacing:-.025em}
+.hero p{color:#cfdbf6}
+.status{display:inline-flex;align-items:center;gap:8px;background:#e2faee;color:#126243;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:750;width:max-content;max-width:100%}
+.status::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
+.status.bad{color:#8a253b;background:#ffe6ed}.status.amber{color:#724700;background:#fff0c8}
+.banner{border:1px solid #eed697;background:#fff5df;color:#684405;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.card{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 6px #233e7508}
+.metric{display:grid;gap:5px}.label,.note,.section-note{color:var(--muted);font-size:13px}
+.metric strong{font-size:clamp(20px,3vw,32px);letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric .label{font-weight:650}.metric:first-child strong{color:var(--blue)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;margin-bottom:16px}
+.section-note{margin-top:4px}
+.field{display:grid;grid-template-columns:auto minmax(90px,160px);justify-content:start;align-items:center;gap:12px;margin-top:18px;font-weight:650}
+input,button{font:inherit;color:inherit;border:1px solid #cdd8ec;border-radius:9px;min-height:44px}
+input{width:100%;padding:8px 12px;background:#f7f9fd}
+button{background:#fff;padding:8px 14px;font-weight:650;cursor:pointer}
+button:hover{background:#edf2ff;border-color:#7f94d8}
+button[aria-pressed="true"]{background:#edf2ff;color:#1e3ba0;border-color:#8da3f3}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button.primary:hover{background:#213eaa}
+button:focus-visible,input:focus-visible{outline:3px solid #4669e5;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.fallback-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.feedback{margin-top:8px;color:var(--green);font-size:13px;font-weight:650}
+.feedback:empty{margin:0}.feedback.error{color:var(--red)}
+.details{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:12px;color:var(--muted);font-size:12px}
+.table-card{padding:0;overflow:hidden}
+.table-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:17px 20px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:420px;font-size:13px}
+th,td{text-align:left;padding:11px 20px;border-top:1px solid var(--line)}
+th{background:#f7f9fd;color:var(--muted);font-weight:650}
+td:nth-child(2),.pill{text-transform:capitalize}
+.time,.amount{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.green{background:#e8f7ee;color:var(--green)}.pill.amber{background:#fff3d9;color:var(--amber)}.pill.red{background:#ffeef1;color:var(--red)}.pill.neutral{background:#eef2fa;color:#435677}
+.exposure{margin:14px 4px 0;color:var(--muted);font-size:13px}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{align-items:flex-start;flex-direction:column;min-height:auto}}
+@media(max-width:440px){.card{padding:14px}.table-card{padding:0}.table-head,th,td{padding-inline:12px}.metrics{gap:8px}.brand-context{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="top"><span class="mark" aria-hidden="true">R</span><span class="brand">Relay</span><span class="brand-context">Payment operations</span></div></header>
+<main>
+  <section class="hero" aria-labelledby="overview">
+    <div><h1 id="overview">Payments overview</h1><p>Monitor settlement, gateway health, and recovery.</p></div>
+    <div class="status ${state.fallback ? 'amber' : degraded ? 'bad' : ''}" role="status">${statusLabel}</div>
+  </section>
+  ${state.fallback ? '<p class="banner">New payments are queued while fallback is active. Settlement is pending.</p>' : ''}
+  <section class="metrics" aria-label="Payment performance">
+    <div class="card metric"><span class="label">Settlement rate</span><strong>${rateLabel}</strong><span class="note">Target 95%</span></div>
+    <div class="card metric"><span class="label">Settled payments</span><strong>${successes}</strong><span class="note">Since session start</span></div>
+    <div class="card metric"><span class="label">Pending settlement</span><strong>${queued.length}</strong><span class="note">Queued during fallback</span></div>
+    <div class="card metric"><span class="label">Failed payment value</span><strong>Rs ${failedValue.toLocaleString('en-PK')}</strong><span class="note">${failures} failed attempts</span></div>
+  </section>
+  <div class="workspace">
+    <section class="card" aria-labelledby="payments">
+      <h2 id="payments">Send payments</h2>
+      <p class="section-note">The batch sends 20 payments of Rs 15,000 each.</p>
+      <div class="field"><label for="amount">Amount in PKR</label><input id="amount" type="number" min="1" max="1000000" value="15000" inputmode="numeric"></div>
+      <div class="buttons"><button class="primary" onclick="pay()">Send one payment</button><button onclick="traffic()">Send 20 payments</button></div>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card" aria-labelledby="controls">
+      <h2 id="controls">Incident controls</h2>
+      <p class="section-note">Current mode: <strong>${modeLabel}</strong></p>
+      <div class="buttons">
+        <button aria-pressed="${state.mode === 'gateway_timeout'}" onclick="mode('gateway_timeout')">Gateway timeout</button>
+        <button aria-pressed="${state.mode === 'gateway_errors'}" onclick="mode('gateway_errors')">60% gateway errors</button>
+        <button aria-pressed="${state.mode === 'app_errors'}" onclick="mode('app_errors')">Application errors</button>
+        <button onclick="mode('off')">Clear failures</button>
+      </div>
+      <div class="fallback-row" data-fallback="${state.fallback}"><span><strong>Fallback queue</strong> <span class="note">· ${state.fallback ? 'On' : 'Off'}</span></span><button onclick="fallback()">${state.fallback ? 'Disable fallback' : 'Enable fallback'}</button></div>
+      <p class="details"><span>Gateway errors: ${gatewayErrors}</span><span>Application errors: ${counts.app_error}</span></p>
+      <p id="controlFeedback" class="feedback" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+  <section class="card table-card" aria-labelledby="activity">
+    <div class="table-head"><h2 id="activity">Recent activity</h2><span class="note">Latest 12 · Pakistan Standard Time</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th scope="col">PKT</th><th scope="col">Event</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4">No activity yet.</td></tr>'}</tbody></table>
+    </div>
+  </section>
+  <p class="exposure"><strong>Estimated exposure:</strong> Rs ${(peakPaymentsPerMinute * averagePaymentRupees).toLocaleString('en-PK')} per failed minute, assuming ${peakPaymentsPerMinute} payments per minute at Rs ${averagePaymentRupees.toLocaleString('en-PK')} each.</p>
+</main>
 <script>
 const presenterLinkToken = new URLSearchParams(location.hash.slice(1)).get('presenter');
 if (presenterLinkToken) {
@@ -121,12 +231,12 @@ async function request(path, body, protectedControl = false) {
   const headers = { 'Content-Type': 'application/json' };
   if (protectedControl) {
     const token = sessionStorage.getItem('relayPresenterToken');
-    if (!token) throw new Error('Open your presenter link to use the demo controls.');
+    if (!token) throw new Error('Open your presenter link to use the incident controls.');
     headers['X-Relay-Presenter'] = token;
   }
   let response;
   try { response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) }); }
-  catch { throw new Error('Could not reach the demo server. Check that it is running and try again.'); }
+  catch { throw new Error('Could not reach Relay. Please try again.'); }
   if (protectedControl && response.status === 401) {
     sessionStorage.removeItem('relayPresenterToken');
     throw new Error('Your presenter link expired. Open a new link to continue.');
@@ -145,6 +255,7 @@ async function refreshDashboard() {
   const main = freshPage.querySelector('main');
   if (!main) return;
   const amount = document.getElementById('amount').value;
+  fallbackEnabled = main.querySelector('[data-fallback]')?.dataset.fallback === 'true';
   document.querySelector('main').replaceWith(main);
   document.getElementById('amount').value = amount;
 }
@@ -187,7 +298,7 @@ async function traffic() {
 async function mode(value) {
   if (busy) return;
   setBusy(true);
-  try { if (await request('/admin/simulate-failure', { mode: value }, true)) { await refreshDashboard(); document.getElementById('controlFeedback').textContent = value === 'off' ? 'Simulated failures cleared. Disable fallback too if you want normal processing restored.' : 'Failure simulation is active. Send payments to see its effect.'; } }
+  try { if (await request('/admin/simulate-failure', { mode: value }, true)) { await refreshDashboard(); document.getElementById('controlFeedback').textContent = value === 'off' ? 'Failures cleared. Disable fallback to resume settlement.' : 'Failure mode active.'; } }
   catch (error) { const target = document.getElementById('controlFeedback'); target.classList.add('error'); target.textContent = error.message; }
   finally { setBusy(false); }
 }
@@ -196,7 +307,7 @@ async function fallback() {
   if (busy) return;
   const enabled = !fallbackEnabled;
   setBusy(true);
-  try { if (await request('/admin/fallback', { enabled }, true)) { fallbackEnabled = enabled; await refreshDashboard(); document.getElementById('controlFeedback').textContent = enabled ? 'Fallback enabled. New attempts will be queued as delayed.' : 'Fallback disabled. New attempts use the current mock gateway mode.'; } }
+  try { if (await request('/admin/fallback', { enabled }, true)) { fallbackEnabled = enabled; await refreshDashboard(); document.getElementById('controlFeedback').textContent = enabled ? 'Fallback enabled. New attempts will be queued as delayed.' : 'Fallback disabled. New payments use the current gateway mode.'; } }
   catch (error) { const target = document.getElementById('controlFeedback'); target.classList.add('error'); target.textContent = error.message; }
   finally { setBusy(false); }
 }

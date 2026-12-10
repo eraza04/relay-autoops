@@ -152,3 +152,8 @@
 
 - The on-demand reconciler found Azure resolution comments on GitHub issues 1, 2, and 3. Its initial preview found no eligible recent settlements and made no changes.
 - Sent ten successful synthetic payments in normal mode, allowed ingestion, and reran verification with Apply. The script recorded live verification evidence and GitHub confirmed all three issues closed. This demonstrates programmatic closure after an explicit follow-up run. It does not produce a measured MTTR for the original incidents.
+
+## Relay dashboard redesign
+
+- Reworked the payment dashboard for the presentation with a service status header, four payment metrics, incident controls, and a PKT activity table with distinct payment outcomes. Removed demo terminology from the interface. Kept the payment API, presenter authorization, and telemetry contract.
+- Node syntax validation passed. Uploaded the updated server file to the existing Relay App Service and restarted the app.
