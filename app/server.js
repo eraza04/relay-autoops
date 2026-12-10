@@ -1,4 +1,5 @@
 const http = require('node:http');
+const { createHmac, timingSafeEqual } = require('node:crypto');
 let appInsights;
 try { appInsights = require('applicationinsights'); } catch { /* Azure telemetry is optional for the local demo. */ }
 if (appInsights && process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
@@ -8,6 +9,14 @@ if (appInsights && process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
 const port = Number(process.env.PORT || 8000);
 const host = process.env.HOST || '127.0.0.1';
 const secret = process.env.SIMULATE_FAILURE_SECRET || '';
+function validPresenterToken(token) {
+  if (!secret || typeof token !== 'string' || !/^\d{10}\.[a-f0-9]{64}$/.test(token)) return false;
+  const [expires, signature] = token.split('.');
+  const now = Math.floor(Date.now() / 1000);
+  if (Number(expires) <= now || Number(expires) > now + 86400) return false;
+  const expected = createHmac('sha256', secret).update('relay-presenter:' + expires).digest();
+  return timingSafeEqual(expected, Buffer.from(signature, 'hex'));
+}
 const peakPaymentsPerMinute = 500;
 const averagePaymentRupees = 15000;
 const state = { mode: 'off', fallback: false, events: [], incidents: new Map() };
@@ -91,7 +100,11 @@ ${state.fallback ? '<div class="banner"><strong>Fallback is protecting new payme
 <div class="card wide"><h2>2. Simulate an incident and recover</h2><p class="section-note">Break the mock gateway, enable fallback, then clear failures and turn fallback off.</p><div class="buttons"><button onclick="mode('gateway_timeout')">Simulate gateway timeout</button><button onclick="mode('gateway_errors')">Simulate 60% gateway errors</button><button onclick="mode('app_errors')">Simulate app errors</button><button onclick="mode('off')">Clear simulated failures</button></div><div class="row"><span><strong>Fallback protection</strong><br><span class="note">Queues new attempts while the service recovers.</span></span><button onclick="fallback()">${state.fallback ? 'Disable fallback' : 'Enable fallback'}</button></div><p id="controlFeedback" class="feedback" role="status" aria-live="polite"></p><p class="note">Protected controls use <code>X-Simulate-Secret</code> and only affect mock behavior.</p></div>
 <div class="card wide impact"><h2>Estimated exposure assumption</h2><p><b>${peakPaymentsPerMinute} payments per minute × Rs ${averagePaymentRupees.toLocaleString('en-PK')} average amount = Rs ${(peakPaymentsPerMinute * averagePaymentRupees).toLocaleString('en-PK')} at risk per failed minute.</b></p><p class="note">Illustrative assumption, not actual bank data or measured loss.</p></div><div class="card mobile-full"><h2>Current simulation status</h2><p><strong>Failure mode:</strong> ${modeLabel}</p><p><strong>Fallback:</strong> ${state.fallback ? 'On · new attempts queued' : 'Off'}</p><p class="note metric-foot">App errors: ${counts.app_error} · Gateway errors: ${gatewayErrors}</p><p class="note metric-foot">Counters above show recorded session totals, not a live rate.</p></div><div class="card mobile-full"><h2>Recent activity <span class="note">(latest 12 · UTC)</span></h2><div class="table-wrap"><table><thead><tr><th scope="col">UTC</th><th scope="col">Event</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No activity yet. Start with a demo payment above.</td></tr>'}</tbody></table></div></div></section></main>
 <script>
-let controlSecret = '';
+const presenterLinkToken = new URLSearchParams(location.hash.slice(1)).get('presenter');
+if (presenterLinkToken) {
+  sessionStorage.setItem('relayPresenterToken', presenterLinkToken);
+  history.replaceState(null, '', location.pathname + location.search);
+}
 let fallbackEnabled = ${state.fallback};
 let busy = false;
 
@@ -105,14 +118,17 @@ function setBusy(value, message = '') {
 async function request(path, body, protectedControl = false) {
   const headers = { 'Content-Type': 'application/json' };
   if (protectedControl) {
-    controlSecret ||= window.prompt('Enter the demo control secret:') || '';
-    if (!controlSecret) return false;
-    headers['X-Simulate-Secret'] = controlSecret;
+    const token = sessionStorage.getItem('relayPresenterToken');
+    if (!token) throw new Error('Open your presenter link to use the demo controls.');
+    headers['X-Relay-Presenter'] = token;
   }
   let response;
   try { response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) }); }
   catch { throw new Error('Could not reach the demo server. Check that it is running and try again.'); }
-  if (protectedControl && response.status === 401) controlSecret = '';
+  if (protectedControl && response.status === 401) {
+    sessionStorage.removeItem('relayPresenterToken');
+    throw new Error('Your presenter link expired. Open a new link to continue.');
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok && !(path === '/payments' && result.status === 'failed')) {
     throw new Error(result.error || ('Request failed (' + response.status + ').'));
@@ -201,7 +217,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/telemetry') { sendJson(res, 200, { events: state.events }); return; }
   if (req.method !== 'POST') { sendJson(res, 404, { error: 'not found' }); return; }
   const body = await readJson(req);
-  if (path.startsWith('/admin/') && (!secret || req.headers['x-simulate-secret'] !== secret)) { sendJson(res, 401, { error: 'control secret required' }); return; }
+  const demoControl = path === '/admin/simulate-failure' || path === '/admin/fallback';
+  const presenterAuthorized = demoControl && validPresenterToken(req.headers['x-relay-presenter']);
+  if (path.startsWith('/admin/') && !presenterAuthorized && (!secret || req.headers['x-simulate-secret'] !== secret)) { sendJson(res, 401, { error: 'control authorization required' }); return; }
   if (path === '/admin/simulate-failure') {
     if (!['gateway_timeout', 'gateway_errors', 'app_errors', 'off'].includes(body.mode)) { sendJson(res, 400, { error: 'invalid failure mode' }); return; }
     state.mode = body.mode; record('failure_mode_changed', { mode: state.mode }); sendJson(res, 200, { mode: state.mode }); return;

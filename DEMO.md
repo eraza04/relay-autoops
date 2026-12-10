@@ -24,6 +24,8 @@ This script describes the intended end-to-end demo. Cloud alerting, GitHub autom
 
 ## Cloud end-to-end demo
 
+To use the dashboard controls without typing a secret, run `powershell -File scripts/open-presenter.ps1` from this project. It opens the dashboard in your default browser with four hours of access to the mock gateway controls. Keep the presenter tab open during the demo.
+
 1. Open the [Relay dashboard](https://relay-autoops-eraza04-20261210.azurewebsites.net/) and send a synthetic payment in normal mode.
 2. Run the approved controlled demo with `powershell -File scripts/cloud-failure-test.ps1 -Minutes 8`. It reads the local ignored settings, sends synthetic payments during a gateway timeout, and restores normal mode when it exits.
 3. Show the Azure Monitor alert and the [Relay GitHub issues](https://github.com/eraza04/relay-autoops/issues). The business rules evaluate every five minutes, so allow time for evaluation and log ingestion.
