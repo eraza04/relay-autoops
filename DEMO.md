@@ -22,6 +22,10 @@ This script describes the intended end-to-end demo. Cloud alerting, GitHub autom
 4. On the dashboard, select **Gateway timeout**, then send payments. Show failures and degraded gateway health at `/health`.
 5. Select **Switch on fallback**, send a payment, and show the queued/delayed result. Clear failures and disable fallback to reset the healthy state.
 
-## Cloud end-to-end demo (not yet deployed)
+## Cloud end-to-end demo
 
-After required providers are registered by the subscription owner, deploy the app, action group and alerts. Generate enough gateway errors for the 5xx or payment success alert, then show the email, issue, recovery, and updated dashboard. Capture actual timing values; don’t claim the under-two-minute pitch until measured. Use [evidence/README.md](evidence/README.md) to name captured files.
+1. Open the [Relay dashboard](https://relay-autoops-eraza04-20261210.azurewebsites.net/) and send a synthetic payment in normal mode.
+2. Run the approved controlled demo with `powershell -File scripts/cloud-failure-test.ps1 -Minutes 8`. It reads the local ignored settings, sends synthetic payments during a gateway timeout, and restores normal mode when it exits.
+3. Show the Azure Monitor alert and the [Relay GitHub issues](https://github.com/eraza04/relay-autoops/issues). The business rules evaluate every five minutes, so allow time for evaluation and log ingestion.
+4. Show the dashboard in fallback mode and explain that queued payments await settlement. An issue can stay open for human follow-up after fallback mitigates a gateway incident. Report closure and recovery timing only when the workflow records settled payment verification.
+5. Confirm normal health and send another synthetic payment. Save the run output and relevant alert and issue evidence using [the evidence guide](evidence/README.md).

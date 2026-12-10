@@ -506,7 +506,7 @@
                   "Content-Type": "application/json"
                 },
                 "body": {
-                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Recovery_baseline'), ') and TimeGenerated <= datetime(', outputs('Sample_window_1_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed, settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
+                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Recovery_baseline'), ') and TimeGenerated <= datetime(', outputs('Sample_window_1_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed | extend settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
                 },
                 "authentication": {
                   "type": "ManagedServiceIdentity",
@@ -567,7 +567,7 @@
                   "Content-Type": "application/json"
                 },
                 "body": {
-                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Sample_window_1_end'), ') and TimeGenerated <= datetime(', outputs('Sample_window_2_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed, settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
+                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Sample_window_1_end'), ') and TimeGenerated <= datetime(', outputs('Sample_window_2_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed | extend settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
                 },
                 "authentication": {
                   "type": "ManagedServiceIdentity",
@@ -628,7 +628,7 @@
                   "Content-Type": "application/json"
                 },
                 "body": {
-                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Sample_window_2_end'), ') and TimeGenerated <= datetime(', outputs('Sample_window_3_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed, settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
+                  "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Sample_window_2_end'), ') and TimeGenerated <= datetime(', outputs('Sample_window_3_end'), ') | where Name in (\"payment_success\",\"payment_failed\") | summarize settled=countif(Name == \"payment_success\" and tostring(Properties.reason) != \"queued_fallback\"), queued=countif(Name == \"payment_success\" and tostring(Properties.reason) == \"queued_fallback\"), failed=countif(Name == \"payment_failed\") | extend attempts=settled+failed | extend settlementRate=iff(attempts == 0, 0.0, 100.0*settled/attempts), acceptedRate=iff(attempts+queued == 0, 0.0, 100.0*(settled+queued)/(attempts+queued))')"
                 },
                 "authentication": {
                   "type": "ManagedServiceIdentity",

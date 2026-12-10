@@ -141,3 +141,9 @@
 - Owner approved the first full simulated failure test. The updated mail relay accepted a smoke request and Azure reported the relay run Succeeded. Inbox delivery has not been confirmed.
 - Azure rejected two business rule queries. Separated the KQL calculations and used a five-minute evaluation frequency for query compatibility, then submitted the corrected business rule deployment.
 - Live health was healthy. A harmless authenticated probe of POST /admin/incident-event returned 404. The full failure simulation is pending deployment of the current app code under the project resource modification rule.
+
+## 2026-12-11 - Live failure test 1
+
+- App ZIP was activated as OneDeploy 74594c94-3290-40cd-a99c-b38de622f751. After startup recovered, live health reported normal payment mode and the incident endpoint returned HTTP 400 for an intentionally invalid event.
+- The project owner confirmed receipt of the relay smoke email. All three business rules deployed. Updated the gateway rule to query the AppEvents fields observed in the live workspace.
+- The payment success alert opened GitHub issue #1. Azure confirmed Enable_fallback and Record_recovery_started succeeded. Recovery verification initially failed due to a KQL alias. Corrected all three samples and verified the calculation against live telemetry. See evidence/cloud-incident-01.md.

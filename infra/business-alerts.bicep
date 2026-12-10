@@ -83,7 +83,7 @@ resource gatewayFailures 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
     criteria: {
       allOf: [
         {
-          query: 'AppDependencies | where TimeGenerated > ago(5m) | where DependencyType == "mock-gateway" | summarize calls=count(), failures=countif(Success==false) | extend failureRate=iff(calls==0,0.0,100.0*failures/calls) | where failureRate > 20'
+          query: 'AppEvents | where TimeGenerated > ago(5m) | where tostring(Properties.dependency) == "mock-gateway" | where Name == "payment_failed" or (Name == "payment_success" and tostring(Properties.reason) != "queued_fallback") | summarize calls=count(), failures=countif(Name=="payment_failed") | extend failureRate=iff(calls==0,0.0,100.0*failures/calls) | where failureRate > 20'
           timeAggregation: 'Count'
           operator: 'GreaterThan'
           threshold: 0
