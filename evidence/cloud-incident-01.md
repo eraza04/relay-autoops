@@ -6,3 +6,4 @@
 - Verification queries failed because KQL could not refer to a newly defined column in the same calculation. The issue stayed open. No verified settlement time or MTTR was measured in this run.
 - A direct Log Analytics query using the corrected calculation confirmed that queued and settled counts are reported separately.
 - The escalation email relay had already passed its independent delivery check. Inbox delivery was confirmed by the project owner.
+The test recorded 30 failed attempts and 140 queued payments, then restored normal health. A separate post-restore batch verified 20 settled synthetic payments.
