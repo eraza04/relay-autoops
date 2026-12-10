@@ -26,6 +26,12 @@ This script describes the intended end-to-end demo. Cloud alerting, GitHub autom
 
 To use the dashboard controls without typing a secret, run `powershell -File scripts/open-presenter.ps1` from this project. It opens the dashboard in your default browser with four hours of access to the mock gateway controls. Keep the presenter tab open during the demo.
 
+### Verify an open incident after Azure resolves its alert
+
+Restore normal mode, send a fresh batch of synthetic payments, and allow time for Application Insights to ingest them. From the project folder, run `./scripts/verify-and-close-incidents.ps1 -IssueNumber 3` to preview eligibility. Add `-Apply` to let the script add its evidence comment and close the issue if verification passes. Replace 3 with the incident number you want to check.
+
+The check requires an open Relay incident with a recorded Azure resolution, normal app and gateway health, at least three fresh settled payments, at least 95% settlement, and no queued payments or control changes in the verification window. This follow-up runs on demand. Its comment reports the observed evidence and leaves the original MTTR unspecified.
+
 1. Open the [Relay dashboard](https://relay-autoops-eraza04-20261210.azurewebsites.net/) and send a synthetic payment in normal mode.
 2. Run the approved controlled demo with `powershell -File scripts/cloud-failure-test.ps1 -Minutes 8`. It reads the local ignored settings, sends synthetic payments during a gateway timeout, and restores normal mode when it exits.
 3. Show the Azure Monitor alert and the [Relay GitHub issues](https://github.com/eraza04/relay-autoops/issues). The business rules evaluate every five minutes, so allow time for evaluation and log ingestion.

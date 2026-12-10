@@ -147,3 +147,8 @@
 - App ZIP was activated as OneDeploy 74594c94-3290-40cd-a99c-b38de622f751. After startup recovered, live health reported normal payment mode and the incident endpoint returned HTTP 400 for an intentionally invalid event.
 - The project owner confirmed receipt of the relay smoke email. All three business rules deployed. Updated the gateway rule to query the AppEvents fields observed in the live workspace.
 - The payment success alert opened GitHub issue #1. Azure confirmed Enable_fallback and Record_recovery_started succeeded. Recovery verification initially failed due to a KQL alias. Corrected all three samples and verified the calculation against live telemetry. See evidence/cloud-incident-01.md.
+
+## Follow-up verification and incident closure
+
+- The on-demand reconciler found Azure resolution comments on GitHub issues 1, 2, and 3. Its initial preview found no eligible recent settlements and made no changes.
+- Sent ten successful synthetic payments in normal mode, allowed ingestion, and reran verification with Apply. The script recorded live verification evidence and GitHub confirmed all three issues closed. This demonstrates programmatic closure after an explicit follow-up run. It does not produce a measured MTTR for the original incidents.
