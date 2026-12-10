@@ -1,0 +1,5 @@
+AppRequests
+| where TimeGenerated > ago(1h)
+| summarize avgDurationMs = avg(DurationMs), p95DurationMs = percentile(DurationMs, 95), requests = count() by Name
+| order by p95DurationMs desc
+| take 20

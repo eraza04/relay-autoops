@@ -1,0 +1,7 @@
+AppEvents
+| where TimeGenerated > ago(1h)
+| where Name in ("payment_success", "payment_failed")
+| summarize successes = countif(Name == "payment_success"), failures = countif(Name == "payment_failed") by bin(TimeGenerated, 1m)
+| extend attempts = successes + failures
+| extend successRatePercent = iff(attempts == 0, real(null), round(100.0 * successes / attempts, 2))
+| order by TimeGenerated asc

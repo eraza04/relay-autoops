@@ -1,0 +1,266 @@
+{
+    "request-results":  [
+                            {
+                                "name":  "PrimaryResult",
+                                "columns":  [
+                                                {
+                                                    "name":  "ResultCode",
+                                                    "type":  "string"
+                                                },
+                                                {
+                                                    "name":  "Requests",
+                                                    "type":  "long"
+                                                },
+                                                {
+                                                    "name":  "AverageMs",
+                                                    "type":  "real"
+                                                }
+                                            ],
+                                "rows":  [
+                                             [
+                                                 "0",
+                                                 32,
+                                                 1892.8125
+                                             ]
+                                         ]
+                            }
+                        ],
+    "failed-requests-by-endpoint":  [
+                                        {
+                                            "name":  "PrimaryResult",
+                                            "columns":  [
+                                                            {
+                                                                "name":  "Name",
+                                                                "type":  "string"
+                                                            },
+                                                            {
+                                                                "name":  "ResultCode",
+                                                                "type":  "string"
+                                                            },
+                                                            {
+                                                                "name":  "failures",
+                                                                "type":  "long"
+                                                            }
+                                                        ],
+                                            "rows":  [
+                                                         [
+                                                             "POST /payments",
+                                                             "0",
+                                                             20
+                                                         ],
+                                                         [
+                                                             "GET /robots933456.txt",
+                                                             "0",
+                                                             1
+                                                         ],
+                                                         [
+                                                             "GET /favicon.ico",
+                                                             "0",
+                                                             1
+                                                         ]
+                                                     ]
+                                        }
+                                    ],
+    "slowest-operations":  [
+                               {
+                                   "name":  "PrimaryResult",
+                                   "columns":  [
+                                                   {
+                                                       "name":  "Name",
+                                                       "type":  "string"
+                                                   },
+                                                   {
+                                                       "name":  "avgDurationMs",
+                                                       "type":  "real"
+                                                   },
+                                                   {
+                                                       "name":  "p95DurationMs",
+                                                       "type":  "real"
+                                                   },
+                                                   {
+                                                       "name":  "requests",
+                                                       "type":  "long"
+                                                   }
+                                               ],
+                                   "rows":  [
+                                                [
+                                                    "POST /payments",
+                                                    3027.15,
+                                                    3074,
+                                                    20
+                                                ],
+                                                [
+                                                    "POST /admin/simulate-failure",
+                                                    4.75,
+                                                    14,
+                                                    4
+                                                ],
+                                                [
+                                                    "GET /robots933456.txt",
+                                                    1,
+                                                    1,
+                                                    1
+                                                ],
+                                                [
+                                                    "GET /health",
+                                                    1,
+                                                    1,
+                                                    6
+                                                ],
+                                                [
+                                                    "GET /favicon.ico",
+                                                    1,
+                                                    1,
+                                                    1
+                                                ]
+                                            ]
+                               }
+                           ],
+    "error-rate-per-minute":  [
+                                  {
+                                      "name":  "PrimaryResult",
+                                      "columns":  [
+                                                      {
+                                                          "name":  "TimeGenerated",
+                                                          "type":  "datetime"
+                                                      },
+                                                      {
+                                                          "name":  "total",
+                                                          "type":  "long"
+                                                      },
+                                                      {
+                                                          "name":  "failed",
+                                                          "type":  "long"
+                                                      },
+                                                      {
+                                                          "name":  "errorRatePercent",
+                                                          "type":  "real"
+                                                      }
+                                                  ],
+                                      "rows":  [
+                                                   [
+                                                       "2026-12-10T11:28:00Z",
+                                                       15,
+                                                       12,
+                                                       80
+                                                   ],
+                                                   [
+                                                       "2026-12-10T11:29:00Z",
+                                                       2,
+                                                       0,
+                                                       0
+                                                   ],
+                                                   [
+                                                       "2026-12-10T11:30:00Z",
+                                                       8,
+                                                       5,
+                                                       62.5
+                                                   ],
+                                                   [
+                                                       "2026-12-10T11:31:00Z",
+                                                       7,
+                                                       5,
+                                                       71.43
+                                                   ]
+                                               ]
+                                  }
+                              ],
+    "payment-success-rate-per-minute":  [
+                                            {
+                                                "name":  "PrimaryResult",
+                                                "columns":  [
+                                                                {
+                                                                    "name":  "TimeGenerated",
+                                                                    "type":  "datetime"
+                                                                },
+                                                                {
+                                                                    "name":  "successes",
+                                                                    "type":  "long"
+                                                                },
+                                                                {
+                                                                    "name":  "failures",
+                                                                    "type":  "long"
+                                                                },
+                                                                {
+                                                                    "name":  "attempts",
+                                                                    "type":  "long"
+                                                                },
+                                                                {
+                                                                    "name":  "successRatePercent",
+                                                                    "type":  "real"
+                                                                }
+                                                            ],
+                                                "rows":  [
+                                                             [
+                                                                 "2026-12-10T11:28:00Z",
+                                                                 0,
+                                                                 9,
+                                                                 9,
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "2026-12-10T11:29:00Z",
+                                                                 0,
+                                                                 1,
+                                                                 1,
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "2026-12-10T11:30:00Z",
+                                                                 0,
+                                                                 4,
+                                                                 4,
+                                                                 0
+                                                             ],
+                                                             [
+                                                                 "2026-12-10T11:31:00Z",
+                                                                 0,
+                                                                 6,
+                                                                 6,
+                                                                 0
+                                                             ]
+                                                         ]
+                                            }
+                                        ],
+    "failed-value-per-minute":  [
+                                    {
+                                        "name":  "PrimaryResult",
+                                        "columns":  [
+                                                        {
+                                                            "name":  "TimeGenerated",
+                                                            "type":  "datetime"
+                                                        },
+                                                        {
+                                                            "name":  "failedPayments",
+                                                            "type":  "long"
+                                                        },
+                                                        {
+                                                            "name":  "rupeesAtRisk",
+                                                            "type":  "real"
+                                                        }
+                                                    ],
+                                        "rows":  [
+                                                     [
+                                                         "2026-12-10T11:28:00Z",
+                                                         9,
+                                                         135000
+                                                     ],
+                                                     [
+                                                         "2026-12-10T11:29:00Z",
+                                                         1,
+                                                         15000
+                                                     ],
+                                                     [
+                                                         "2026-12-10T11:30:00Z",
+                                                         4,
+                                                         60000
+                                                     ],
+                                                     [
+                                                         "2026-12-10T11:31:00Z",
+                                                         6,
+                                                         90000
+                                                     ]
+                                                 ]
+                                    }
+                                ]
+}

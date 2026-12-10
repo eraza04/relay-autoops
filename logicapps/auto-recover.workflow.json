@@ -1,0 +1,32 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "appUrl": { "type": "String" },
+      "simulateFailureSecret": { "type": "SecureString" },
+      "githubToken": { "type": "SecureString" }
+    },
+    "triggers": {
+      "recoveryRequest": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": { "schema": { "type": "object" } }
+      }
+    },
+    "actions": {
+      "Return_not_enabled": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": { "statusCode": 501, "body": { "status": "not-configured", "note": "Implement cause-specific recovery, health retries, GitHub update, and escalation before deployment." } },
+        "runAfter": {}
+      }
+    },
+    "outputs": {}
+  },
+  "parameters": {
+    "appUrl": { "value": "" },
+    "simulateFailureSecret": { "referenceName": "simulateFailureSecret", "type": "SecureString" },
+    "githubToken": { "referenceName": "githubToken", "type": "SecureString" }
+  }
+}

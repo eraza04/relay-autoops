@@ -1,0 +1,14 @@
+[
+    {
+        "name":  "Relay slow server responses",
+        "rule":  "/subscriptions/2c553b73-ff65-430e-8ca7-624346858f12/resourceGroups/rg-relay-autoops/providers/microsoft.insights/scheduledqueryrules/alert-response-time",
+        "state":  "Fired",
+        "fired":  "2026-12-10T11:36:46.615803Z"
+    },
+    {
+        "name":  "Relay HTTP 5xx errors",
+        "rule":  "/subscriptions/2c553b73-ff65-430e-8ca7-624346858f12/resourceGroups/rg-relay-autoops/providers/microsoft.insights/scheduledqueryrules/alert-http-5xx",
+        "state":  "Fired",
+        "fired":  "2026-12-10T11:35:50.9197972Z"
+    }
+]

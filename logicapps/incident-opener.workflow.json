@@ -1,0 +1,30 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "githubOwner": { "type": "String", "defaultValue": "eraza04" },
+      "githubRepository": { "type": "String", "defaultValue": "relay-autoops" },
+      "githubToken": { "type": "SecureString" }
+    },
+    "triggers": {
+      "alertWebhook": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": { "schema": { "type": "object" } }
+      }
+    },
+    "actions": {
+      "Return_received": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": { "statusCode": 202, "body": { "status": "accepted", "note": "Replace with common-alert parsing, KQL impact query, de-duplication, and GitHub issue creation before deployment." } },
+        "runAfter": {}
+      }
+    },
+    "outputs": {}
+  },
+  "parameters": {
+    "githubToken": { "referenceName": "githubToken", "type": "SecureString" }
+  }
+}

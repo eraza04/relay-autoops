@@ -1,0 +1,4 @@
+AppEvents
+| where TimeGenerated > ago(1h) and Name == "payment_failed"
+| summarize failedPayments = count(), rupeesAtRisk = sum(todouble(Properties.amount)) by bin(TimeGenerated, 1m)
+| order by TimeGenerated asc

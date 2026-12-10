@@ -1,0 +1,6 @@
+AppEvents
+| where TimeGenerated > ago(5m)
+| where Name in ("payment_success", "payment_failed")
+| summarize successes=countif(Name == "payment_success"), attempts=count()
+| extend successRatePercent=iff(attempts == 0, 100.0, 100.0 * successes / attempts)
+| where successRatePercent < 95

@@ -1,0 +1,5 @@
+AppRequests
+| where TimeGenerated > ago(1h)
+| summarize total = count(), failed = countif(Success == false or toint(ResultCode) >= 500) by bin(TimeGenerated, 1m)
+| extend errorRatePercent = round(100.0 * failed / total, 2)
+| order by TimeGenerated asc

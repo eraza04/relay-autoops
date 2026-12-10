@@ -1,0 +1,5 @@
+AppDependencies
+| where TimeGenerated > ago(5m) and DependencyType == "mock-gateway"
+| summarize calls=count(), failures=countif(Success == false)
+| extend failureRatePercent=iff(calls == 0, 0.0, 100.0 * failures / calls)
+| where failureRatePercent > 20

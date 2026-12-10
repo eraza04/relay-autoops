@@ -1,0 +1,84 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "{\"version\":\"Markdown/1.0\",\"content\":\"# Relay payment operations\\n\\nSynthetic demo data. Business assumption: 500 payments/minute × Rs 15,000 average = Rs 7.5M at risk per failed minute.\"}"
+      },
+      "name": "Business context"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize payments=count() by bin(TimeGenerated, 1m) | render timechart",
+        "size": 0,
+        "title": "Payments processed each minute",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Payments per minute"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name in ('payment_success','payment_failed') | summarize successes=countif(Name=='payment_success'), attempts=count() by bin(TimeGenerated, 1m) | project TimeGenerated, successRate=100.0*successes/attempts, target=95.0 | render timechart",
+        "size": 0,
+        "title": "Payment success rate (target 95%)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Success rate"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name=='payment_failed' | summarize RsAtRisk=sum(todouble(Properties.amount)) by bin(TimeGenerated, 1m) | render timechart",
+        "size": 0,
+        "title": "Failed payment value (Rs at risk)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Failed value"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(1h) and Name == 'payment_failed' | extend source=tostring(Properties.dependency) | summarize failures=count() by source | render piechart",
+        "size": 0,
+        "title": "Gateway errors versus app errors",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Error source"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(7d) and Name in ('incident_opened','incident_closed') | summarize opened=countif(Name=='incident_opened'), closed=countif(Name=='incident_closed') | project openIncidents=max_of(0, opened-closed)",
+        "size": 0,
+        "title": "Open payment incidents (automation pending)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Open incidents"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppEvents | where TimeGenerated > ago(30d) and Name == 'recovery_completed' | extend MTTDSeconds=tolong(Properties.mttdSeconds), MTTRSeconds=tolong(Properties.mttrSeconds) | top 1 by TimeGenerated desc | project TimeGenerated, MTTDSeconds, MTTRSeconds",
+        "size": 0,
+        "title": "Latest detection and recovery time (seconds)",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "Latest MTTD and MTTR"
+    }
+  ]
+}

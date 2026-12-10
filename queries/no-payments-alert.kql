@@ -1,0 +1,5 @@
+AppEvents
+| where TimeGenerated > ago(5m)
+| where Name in ("payment_attempt", "payment_success", "payment_failed")
+| summarize payments=count()
+| where payments == 0
