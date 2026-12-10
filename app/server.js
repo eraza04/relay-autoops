@@ -69,26 +69,37 @@ function readJson(req) {
 }
 
 function page() {
-  const counts = Object.fromEntries(['payment_success', 'payment_failed', 'app_error'].map((name) => [name, state.events.filter((e) => e.name === name).length]));
-  const successes = counts.payment_success;
+  const queued = state.events.filter((e) => e.name === 'payment_success' && e.reason === 'queued_fallback');
+  const settled = state.events.filter((e) => e.name === 'payment_success' && e.reason !== 'queued_fallback');
+  const counts = Object.fromEntries(['payment_failed', 'app_error'].map((name) => [name, state.events.filter((e) => e.name === name).length]));
+  const successes = settled.length;
   const failures = counts.payment_failed;
   const total = successes + failures;
   const rate = total ? (successes / total * 100) : 100;
   const failedValue = state.events.filter((e) => e.name === 'payment_failed').reduce((sum, e) => sum + e.amount, 0);
   const gatewayErrors = failures - counts.app_error;
   const degraded = state.mode !== 'off' && !state.fallback;
-  const statusLabel = state.fallback ? 'Fallback active · payments queued' : degraded ? 'Degraded · simulated failures active' : 'All systems operational';
-  const rows = state.events.slice(-12).reverse().map((e) => `<tr><td>${e.time.slice(11, 19)}</td><td>${e.name.replaceAll('_', ' ')}</td><td>Rs ${(e.amount || 0).toLocaleString('en-PK')}</td><td>${e.reason || '—'}</td></tr>`).join('');
+  const statusLabel = state.fallback ? 'Fallback active · new payments queued' : degraded ? 'Degraded · simulated failures active' : 'All systems operational';
+  const modeLabel = state.mode === 'off' ? 'No simulated failure' : state.mode.replaceAll('_', ' ');
+  const rows = state.events.slice(-12).reverse().map((e) => `<tr><td>${e.time.slice(11, 19)}</td><td>${e.name.replaceAll('_', ' ')}</td><td>Rs ${(e.amount || 0).toLocaleString('en-PK')}</td><td>${e.reason === 'queued_fallback' ? 'Queued · delayed' : e.reason || '—'}</td></tr>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Relay | AutoOps demo</title><style>
-:root{--ink:#14242d;--muted:#5d6d72;--paper:#f4f6f3;--line:#dce4df;--green:#197257;--red:#bd493f}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}header{background:#122d32;color:#fff;padding:26px max(22px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:750;letter-spacing:.02em}.brand span{color:#79d4a7}header small{color:#c4d5d3}main{max-width:1120px;margin:30px auto;padding:0 22px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:20px}h1{font-size:30px;margin:0 0 4px}p{margin:0;color:var(--muted)}.status{border-radius:999px;background:#e0efe8;color:var(--green);padding:8px 13px;font-weight:700}.status.bad{background:#fae7e3;color:var(--red)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 2px 10px #14242d08}.metric label{display:block;color:var(--muted);font-size:13px}.metric strong{font-size:27px;display:block;margin-top:5px}.metric em{font-style:normal;font-size:12px;color:var(--muted)}.wide{grid-column:span 2}h2{font-size:17px;margin:0 0 14px}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer}button:hover{border-color:var(--green)}button.primary{background:var(--green);color:white;border-color:var(--green)}input{padding:9px;border:1px solid var(--line);border-radius:8px;width:100%;margin:5px 0 8px;font:inherit}.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:9px 0}.note{font-size:12px;color:var(--muted)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 5px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}code{background:#eef2ef;padding:2px 5px;border-radius:4px}@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.wide{grid-column:span 2}.intro{align-items:start;flex-direction:column}header{padding:18px 22px}}</style></head><body>
-<header><div class="brand">relay<span>•</span>autoops</div><small>Payment reliability demo · synthetic data</small></header><main><div class="intro"><div><h1>Payment operations</h1><p>Salary day simulation · mock gateway only</p></div><div class="status ${degraded ? 'bad' : ''}">${statusLabel}</div></div>
-${state.fallback ? '<div class="card">Fallback mode is on. Payments are queued as delayed in this demo.</div>' : ''}<section class="grid"><div class="card metric"><label>Payment success rate</label><strong>${rate.toFixed(1)}%</strong><em>Target ≥ 95%</em></div><div class="card metric"><label>Successful payments</label><strong>${successes}</strong><em>Since app start</em></div><div class="card metric"><label>Failed payment value</label><strong>Rs ${failedValue.toLocaleString('en-PK')}</strong><em>Recorded failed attempts</em></div><div class="card metric"><label>Failure mode</label><strong style="font-size:20px">${state.mode.replaceAll('_', ' ')}</strong><em>App errors: ${counts.app_error} · Gateway: ${gatewayErrors}</em></div>
-<div class="card wide"><h2>Simulate customer payments</h2><div class="row"><label for="amount">Fake transfer amount (PKR)</label><input id="amount" type="number" min="1" max="1000000" value="15000"></div><div class="buttons"><button class="primary" onclick="pay()">Send one payment</button><button onclick="traffic()">Send 20 payments</button></div><p class="note">All names and payment references are synthetic. No external gateway is called.</p></div>
-<div class="card wide"><h2>Mock gateway controls</h2><div class="buttons"><button onclick="mode('gateway_timeout')">Gateway timeout</button><button onclick="mode('gateway_errors')">60% gateway errors</button><button onclick="mode('app_errors')">App errors</button><button onclick="mode('off')">Clear failures</button></div><div class="row"><label>Recovery simulation</label><button onclick="fallback()">${state.fallback ? 'Disable fallback' : 'Switch on fallback'}</button></div><p class="note">Control endpoints require <code>X-Simulate-Secret</code>; only mock behavior changes.</p></div>
-<div class="card wide"><h2>Business impact assumption</h2><p><b>${peakPaymentsPerMinute} payments/minute × Rs ${averagePaymentRupees.toLocaleString('en-PK')} average payment = Rs ${(peakPaymentsPerMinute * averagePaymentRupees).toLocaleString('en-PK')} at risk per failed minute.</b></p><p class="note">Illustrative project assumption, not actual bank data or measured loss.</p></div><div class="card wide"><h2>Recent activity</h2><table><thead><tr><th>UTC</th><th>Event</th><th>Amount</th><th>Reason</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No payments yet. Send a demo payment above.</td></tr>'}</tbody></table></div></section></main>
+:root{--ink:#14242d;--muted:#5d6d72;--paper:#f4f6f3;--line:#dce4df;--green:#197257;--red:#bd493f}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}header{background:#122d32;color:#fff;padding:20px max(22px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center}.brand{font-size:21px;font-weight:750;letter-spacing:.02em}.brand span{color:#79d4a7}header small{color:#c4d5d3}main{max-width:1120px;margin:28px auto;padding:0 22px}.intro{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}h1{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:0 0 6px}p{margin:0;color:var(--muted)}.status{border-radius:999px;background:#e0efe8;color:var(--green);padding:8px 13px;font-weight:700;max-width:100%}.status.bad{background:#fae7e3;color:var(--red)}.banner{background:#fff5dc;border:1px solid #efd79a;border-radius:12px;padding:14px 17px;margin:0 0 16px}.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.step{font-size:13px;font-weight:650;color:var(--muted);padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:#fff}.step.active{color:var(--green);border-color:#91c4aa;background:#e8f4ed}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 10px #14242d08;min-width:0}.metric{grid-column:span 3}.metric label{display:block;color:var(--muted);font-size:13px}.metric strong{font-size:clamp(22px,3vw,29px);display:block;margin-top:5px;overflow-wrap:anywhere}.metric em{font-style:normal;font-size:12px;color:var(--muted)}.wide{grid-column:span 6}.primary-flow{border-top:4px solid var(--green)}h2{font-size:18px;margin:0 0 5px}.section-note{margin-bottom:12px;font-size:13px}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button{border:1px solid #cbd6d0;background:#fff;color:var(--ink);padding:10px 13px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer;min-height:44px}button:hover{border-color:var(--green);background:#f4faf6}button:focus-visible,input:focus-visible{outline:3px solid #e0a634;outline-offset:2px}button:disabled{opacity:.6;cursor:wait}button.primary{background:var(--green);color:white;border-color:var(--green)}button.primary:hover{background:#105d45}input{padding:10px;border:1px solid #aebcb5;border-radius:8px;width:100%;margin:5px 0 8px;font:inherit;min-height:44px}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1fr);gap:10px;align-items:center;margin:9px 0}.note{font-size:12px;color:var(--muted)}.feedback{min-height:24px;color:var(--green);font-weight:650}.feedback.error{color:var(--red)}.metric-foot{display:block;margin-top:4px}table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}th,td{padding:10px 7px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650;background:#f7f9f7}code{background:#eef2ef;padding:2px 5px;border-radius:4px}.table-wrap{overflow-x:auto}.impact{background:#f7faf8}.mobile-full{grid-column:span 12}@media(max-width:850px){.metric{grid-column:span 6}.wide{grid-column:span 12}}@media(max-width:520px){main{padding:0 14px;margin:20px auto}header{padding:16px 14px;align-items:flex-start;gap:12px;flex-direction:column}.intro{align-items:flex-start;flex-direction:column}.metric{grid-column:span 12}.row{grid-template-columns:1fr}.step{font-size:12px}.card{padding:15px}}</style></head><body>
+<header><div class="brand">relay<span>·</span>autoops</div><small>Payment reliability demo · synthetic data</small></header><main><div class="intro"><div><h1>Salary day payment operations</h1><p>Follow the incident: send payments, simulate a gateway issue, switch to fallback, then restore.</p></div><div class="status ${degraded ? 'bad' : ''}" role="status" aria-live="polite">${statusLabel}</div></div>
+${state.fallback ? '<div class="banner"><strong>Fallback is protecting new payment attempts.</strong> They are accepted into the demo queue and are not counted as settled payments. Clear the simulated failure, then disable fallback to restore normal processing.</div>' : ''}<nav class="steps" aria-label="Demo progress"><span class="step ${total === 0 ? 'active' : ''}">1 · Send payments</span><span class="step ${state.mode !== 'off' ? 'active' : ''}">2 · Simulate failure</span><span class="step ${state.fallback ? 'active' : ''}">3 · Enable fallback</span><span class="step ${state.mode === 'off' && !state.fallback ? 'active' : ''}">4 · Restore</span></nav><section class="grid" aria-label="Payment demo dashboard"><div class="card metric"><label>Settled payment success rate</label><strong>${rate.toFixed(1)}%</strong><em>Recorded since app start · target ≥ 95%</em></div><div class="card metric"><label>Settled payments</label><strong>${successes}</strong><em>Completed successfully since app start</em></div><div class="card metric"><label>Queued for later</label><strong>${queued.length}</strong><em>Accepted during fallback; not settled yet</em></div><div class="card metric"><label>Failed value recorded</label><strong>Rs ${failedValue.toLocaleString('en-PK')}</strong><em>Historical failed attempts · session total</em></div>
+<div class="card wide primary-flow"><h2>1. Send customer payments</h2><p class="section-note">Use a synthetic transfer amount. The batch sends 20 demo payments at Rs 15,000 each.</p><div class="row"><label for="amount">Transfer amount (PKR)</label><input id="amount" type="number" min="1" max="1000000" value="15000" inputmode="numeric"></div><div class="buttons"><button class="primary" onclick="pay()">Send one payment</button><button onclick="traffic()">Send 20 payments</button></div><p id="feedback" class="feedback" role="status" aria-live="polite"></p><p class="note">Synthetic data only. No external payment gateway is called.</p></div>
+<div class="card wide"><h2>2. Simulate an incident and recover</h2><p class="section-note">Break the mock gateway, enable fallback, then clear failures and turn fallback off.</p><div class="buttons"><button onclick="mode('gateway_timeout')">Simulate gateway timeout</button><button onclick="mode('gateway_errors')">Simulate 60% gateway errors</button><button onclick="mode('app_errors')">Simulate app errors</button><button onclick="mode('off')">Clear simulated failures</button></div><div class="row"><span><strong>Fallback protection</strong><br><span class="note">Queues new attempts while the service recovers.</span></span><button onclick="fallback()">${state.fallback ? 'Disable fallback' : 'Enable fallback'}</button></div><p id="controlFeedback" class="feedback" role="status" aria-live="polite"></p><p class="note">Protected controls use <code>X-Simulate-Secret</code> and only affect mock behavior.</p></div>
+<div class="card wide impact"><h2>Estimated exposure assumption</h2><p><b>${peakPaymentsPerMinute} payments per minute × Rs ${averagePaymentRupees.toLocaleString('en-PK')} average amount = Rs ${(peakPaymentsPerMinute * averagePaymentRupees).toLocaleString('en-PK')} at risk per failed minute.</b></p><p class="note">Illustrative assumption, not actual bank data or measured loss.</p></div><div class="card mobile-full"><h2>Current simulation status</h2><p><strong>Failure mode:</strong> ${modeLabel}</p><p><strong>Fallback:</strong> ${state.fallback ? 'On · new attempts queued' : 'Off'}</p><p class="note metric-foot">App errors: ${counts.app_error} · Gateway errors: ${gatewayErrors}</p><p class="note metric-foot">Counters above show recorded session totals, not a live rate.</p></div><div class="card mobile-full"><h2>Recent activity <span class="note">(latest 12 · UTC)</span></h2><div class="table-wrap"><table><thead><tr><th scope="col">UTC</th><th scope="col">Event</th><th scope="col">Amount</th><th scope="col">Outcome</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No activity yet. Start with a demo payment above.</td></tr>'}</tbody></table></div></div></section></main>
 <script>
 let controlSecret = '';
 let fallbackEnabled = ${state.fallback};
+let busy = false;
+
+function setBusy(value, message = '') {
+  busy = value;
+  document.querySelectorAll('button').forEach((button) => { button.disabled = value; });
+  const feedback = document.getElementById('feedback');
+  if (feedback && message) { feedback.classList.remove('error'); feedback.textContent = message; }
+}
 
 async function request(path, body, protectedControl = false) {
   const headers = { 'Content-Type': 'application/json' };
@@ -97,19 +108,22 @@ async function request(path, body, protectedControl = false) {
     if (!controlSecret) return false;
     headers['X-Simulate-Secret'] = controlSecret;
   }
-  const response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
+  let response;
+  try { response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) }); }
+  catch { throw new Error('Could not reach the demo server. Check that it is running and try again.'); }
   if (protectedControl && response.status === 401) controlSecret = '';
-  if (protectedControl && !response.ok) {
-    alert((await response.json()).error || 'Control request failed.');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok && !(path === '/payments' && result.status === 'failed')) {
+    throw new Error(result.error || ('Request failed (' + response.status + ').'));
   }
-  return response.ok;
+  return result;
 }
 
 async function refreshDashboard() {
   const response = await fetch('/', { cache: 'no-store' });
   if (!response.ok) return;
-  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-  const main = page.querySelector('main');
+  const freshPage = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const main = freshPage.querySelector('main');
   if (!main) return;
   const amount = document.getElementById('amount').value;
   document.querySelector('main').replaceWith(main);
@@ -117,25 +131,55 @@ async function refreshDashboard() {
 }
 
 async function pay() {
-  await request('/payments', { amount: Number(document.getElementById('amount').value) });
-  await refreshDashboard();
+  if (busy) return;
+  setBusy(true, 'Sending payment…');
+  try {
+    const result = await request('/payments', { amount: Number(document.getElementById('amount').value) });
+    await refreshDashboard();
+    const feedback = document.getElementById('feedback');
+    if (result.status === 'failed') {
+      feedback.classList.add('error');
+      feedback.textContent = 'Payment failed. See recent activity for the cause.';
+    } else {
+      feedback.textContent = result.status === 'queued' ? 'Payment queued. Settlement is pending.' : 'Payment completed.';
+    }
+  }
+  catch (error) { const target = document.getElementById('feedback'); target.classList.add('error'); target.textContent = error.message; }
+  finally { setBusy(false); }
 }
 
 async function traffic() {
-  for (let i = 0; i < 20; i++) await request('/payments', { amount: 15000 });
-  await refreshDashboard();
+  if (busy) return;
+  setBusy(true, 'Sending payment 1 of 20…');
+  let completed = 0;
+  try {
+    for (let i = 0; i < 20; i++) { document.getElementById('feedback').textContent = 'Sending payment ' + (i + 1) + ' of 20…'; await request('/payments', { amount: 15000 }); completed++; }
+    await refreshDashboard();
+    document.getElementById('feedback').textContent = 'Batch complete: ' + completed + ' of 20 requests sent. Review settled, failed, and queued totals above.';
+  } catch (error) {
+    await refreshDashboard();
+    const target = document.getElementById('feedback');
+    target.classList.add('error');
+    target.textContent = 'Stopped after ' + completed + ' of 20 requests: ' + error.message;
+  }
+  finally { setBusy(false); }
 }
 
 async function mode(value) {
-  if (await request('/admin/simulate-failure', { mode: value }, true)) await refreshDashboard();
+  if (busy) return;
+  setBusy(true);
+  try { if (await request('/admin/simulate-failure', { mode: value }, true)) { await refreshDashboard(); document.getElementById('controlFeedback').textContent = value === 'off' ? 'Simulated failures cleared. Disable fallback too if you want normal processing restored.' : 'Failure simulation is active. Send payments to see its effect.'; } }
+  catch (error) { const target = document.getElementById('controlFeedback'); target.classList.add('error'); target.textContent = error.message; }
+  finally { setBusy(false); }
 }
 
 async function fallback() {
+  if (busy) return;
   const enabled = !fallbackEnabled;
-  if (await request('/admin/fallback', { enabled }, true)) {
-    fallbackEnabled = enabled;
-    await refreshDashboard();
-  }
+  setBusy(true);
+  try { if (await request('/admin/fallback', { enabled }, true)) { fallbackEnabled = enabled; await refreshDashboard(); document.getElementById('controlFeedback').textContent = enabled ? 'Fallback enabled. New attempts will be queued as delayed.' : 'Fallback disabled. New attempts use the current mock gateway mode.'; } }
+  catch (error) { const target = document.getElementById('controlFeedback'); target.classList.add('error'); target.textContent = error.message; }
+  finally { setBusy(false); }
 }
 </script></body></html>`;
 }

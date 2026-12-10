@@ -79,3 +79,9 @@
 - User selected East Asia, approved a $20 budget alert threshold, supplied two alert recipients, and supplied private incident repo URL `https://github.com/eraza04/relay-autoops`.
 - Direct CLI queries from this agent shell still fail because `az` is not on its PATH; no Azure-side changes made.
 - Relay source does not exist in this workspace; local implementation can begin as a new app. Quota and budget eligibility still need checking before provisioning.
+## 2026-12-10 — Salary-day dashboard UI
+
+- Redesigned the local Relay dashboard around a four-step salary-day demo flow: send payments, simulate a failure, enable fallback, then restore normal processing. Added clearer status and recovery guidance, responsive layouts, keyboard focus styles, larger controls, and live screen-reader announcements.
+- Split settled successes, fallback-queued payments, and historical failed value into distinct indicators. Queued fallback events remain represented by the existing telemetry event, but are excluded from the settled success rate and visibly marked as delayed; current simulation mode and session history are labelled separately.
+- Added progress and error feedback for single and 20-payment requests, and preserved the payment/admin API, telemetry event/dependency recording, and secret-header control handling. No packages or Azure resources changed.
+- Verification: `node --check app/server.js` passed; `git diff --check` passed. No runtime/browser checks were run.
