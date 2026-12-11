@@ -166,3 +166,5 @@
 
 - Added a bounded follow-up to the resolved alert branch. It checks fresh settled payments and normal health before closing the matching open issue and posting verification evidence. It does not measure the original incident MTTR.
 - The static workflow contracts passed. Azure accepted the updated workflow deployment and both incident workflows were enabled. Resolved alerts delivered before this update do not automatically start a new run.
+- Replayed a previously recorded resolution for issue #4. The new Azure workflow closed it after 10 settled payments, zero failures, and zero queued payments.
+- A fresh Azure Resolved notification started the new follow-up for issue #6 without the manual script. GitHub confirmed closure with auto-resolved after 12 settled payments, zero failures, and zero queued payments. Verification was recorded at 12:06:04 UTC on December 11, 2026.
