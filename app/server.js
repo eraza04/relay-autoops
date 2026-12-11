@@ -1,5 +1,5 @@
 const http = require('node:http');
-const { createHmac, timingSafeEqual } = require('node:crypto');
+const { createHmac, randomUUID, sign, timingSafeEqual } = require('node:crypto');
 let appInsights;
 try { appInsights = require('applicationinsights'); } catch { /* Azure telemetry is optional for the local demo. */ }
 if (appInsights && process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
@@ -78,6 +78,71 @@ function readJson(req) {
 }
 
 const activityTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+const sheetTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Karachi', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
+});
+const sheetId = process.env.RELAY_SHEETS_ID;
+const sheetsEmail = process.env.RELAY_SHEETS_CLIENT_EMAIL;
+const sheetsKey = process.env.RELAY_SHEETS_PRIVATE_KEY?.replaceAll('\\n', '\n');
+const sheetRows = [];
+let sheetFlushScheduled = false;
+let sheetAccess;
+
+async function sheetsToken() {
+  const now = Math.floor(Date.now() / 1000);
+  if (sheetAccess?.expires > now + 60) return sheetAccess.token;
+  const endpoint = 'https://oauth2.googleapis.com/token';
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const claims = encode({
+    iss: sheetsEmail, aud: endpoint, scope: 'https://www.googleapis.com/auth/spreadsheets', iat: now, exp: now + 3600,
+  });
+  const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + claims;
+  const assertion = unsigned + '.' + sign('RSA-SHA256', Buffer.from(unsigned), sheetsKey).toString('base64url');
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Google token request returned HTTP ' + response.status);
+  const result = await response.json();
+  sheetAccess = { token: result.access_token, expires: now + Number(result.expires_in) };
+  return sheetAccess.token;
+}
+
+async function flushSheetRows() {
+  const values = sheetRows.splice(0, 100);
+  try {
+    const range = encodeURIComponent('Payments!A:E');
+    const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
+      + '/values/' + range + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + await sheetsToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error('Sheets append returned HTTP ' + response.status);
+  } catch (error) {
+    console.warn('Relay Sheets export failed for ' + values.length + ' payments: ' + error.message);
+  } finally {
+    if (sheetRows.length) setTimeout(flushSheetRows, 2000);
+    else sheetFlushScheduled = false;
+  }
+}
+
+function exportPayment(reference, amount, status, reason = '') {
+  if (!sheetId || !sheetsEmail || !sheetsKey) return;
+  if (sheetRows.length >= 1000) {
+    console.warn('Relay Sheets export queue full');
+    return;
+  }
+  sheetRows.push([reference, sheetTime.format(new Date()), amount, status, reason]);
+  if (!sheetFlushScheduled) {
+    sheetFlushScheduled = true;
+    setTimeout(flushSheetRows, 2000);
+  }
+}
 
 function page() {
   const queued = state.events.filter((e) => e.name === 'payment_success' && e.reason === 'queued_fallback');
@@ -269,9 +334,10 @@ async function pay() {
     const feedback = document.getElementById('feedback');
     if (result.status === 'failed') {
       feedback.classList.add('error');
-      feedback.textContent = 'Payment failed. See recent activity for the cause.';
+      feedback.textContent = 'Payment failed. Reference: ' + result.reference;
     } else {
-      feedback.textContent = result.status === 'queued' ? 'Payment queued. Settlement is pending.' : 'Payment completed.';
+      const message = result.status === 'queued' ? 'Payment queued. Settlement is pending.' : 'Payment completed.';
+      feedback.textContent = message + ' Reference: ' + result.reference;
     }
   }
   catch (error) { const target = document.getElementById('feedback'); target.classList.add('error'); target.textContent = error.message; }
@@ -413,20 +479,27 @@ const server = http.createServer(async (req, res) => {
   if (path === '/payments') {
     const parsed = Number.parseInt(body.amount, 10);
     const amount = Math.max(1, Math.min(Number.isFinite(parsed) ? parsed : averagePaymentRupees, 1000000));
-    record('payment_attempt', { amount, dependency: 'mock-gateway' });
-    if (state.fallback) { record('payment_success', { amount, dependency: 'mock-gateway', reason: 'queued_fallback' }); sendJson(res, 202, { status: 'queued', amount, reason: 'payments delayed' }); return; }
-    if (state.mode === 'app_errors') { record('app_error', { amount, reason: 'simulated_app_error', dependency: 'application' }); record('payment_failed', { amount, reason: 'app_error', dependency: 'application' }); sendJson(res, 500, { status: 'failed', reason: 'app_error' }); return; }
+    const reference = 'DEMO-' + randomUUID();
+    function finishPayment(statusCode, result, sheetStatus, reason) {
+      exportPayment(reference, amount, sheetStatus, reason);
+      sendJson(res, statusCode, { ...result, reference });
+    }
+    record('payment_attempt', { amount, reference, dependency: 'mock-gateway' });
+    if (state.fallback) { record('payment_success', { amount, reference, dependency: 'mock-gateway', reason: 'queued_fallback' }); finishPayment(202, { status: 'queued', amount, reason: 'payments delayed' }, 'Pending', 'Fallback active'); return; }
+    if (state.mode === 'app_errors') { record('app_error', { amount, reference, reason: 'simulated_app_error', dependency: 'application' }); record('payment_failed', { amount, reference, reason: 'app_error', dependency: 'application' }); finishPayment(500, { status: 'failed', reason: 'app_error' }, 'Failed', 'Application error'); return; }
     if (state.mode === 'gateway_timeout' || (state.mode === 'gateway_errors' && Math.random() < 0.6)) {
       const reason = state.mode === 'gateway_timeout' ? 'timeout' : 'gateway_error';
       const started = performance.now();
       if (reason === 'timeout') await new Promise((resolve) => setTimeout(resolve, 3000));
       if (appInsights && process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) appInsights.defaultClient.trackDependency({ target: 'mock-gateway', name: 'payment', data: reason, duration: performance.now() - started, resultCode: '502', success: false, dependencyTypeName: 'mock-gateway' });
-      record('payment_failed', { amount, reason, dependency: 'mock-gateway' });
-      sendJson(res, 502, { status: 'failed', reason });
+      record('payment_failed', { amount, reason, reference, dependency: 'mock-gateway' });
+      finishPayment(502, { status: 'failed', reason }, 'Failed', reason);
       return;
     }
     if (appInsights && process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) appInsights.defaultClient.trackDependency({ target: 'mock-gateway', name: 'payment', data: 'payment', duration: 50, resultCode: '200', success: true, dependencyTypeName: 'mock-gateway' });
-    record('payment_success', { amount, dependency: 'mock-gateway' }); sendJson(res, 200, { status: 'success', amount, reference: `DEMO-${Date.now()}` }); return;
+    record('payment_success', { amount, reference, dependency: 'mock-gateway' });
+    finishPayment(200, { status: 'success', amount }, 'Settled');
+    return;
   }
   sendJson(res, 404, { error: 'not found' });
 });

@@ -1,0 +1,82 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /R 4 0 R /B 5 0 R >> >> /Contents 6 0 R /Annots [7 0 R 8 0 R] >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 4183 >>
+stream
+0.08 0.13 0.28 rg 0 722 595 120 re f
+BT /B 11 Tf 0.76 0.82 1 rg 1 0 0 1 44 805 Tm (TEAM QUICK GUIDE  /  CLOUD COMPUTING TASK 3) Tj ET
+BT /B 34 Tf 1 1 1 rg 1 0 0 1 43 765 Tm (Relay AutoOps) Tj ET
+BT /R 12 Tf 0.85 0.89 0.97 rg 1 0 0 1 44 740 Tm (Run the live demo and explain what earns marks.) Tj ET
+BT /B 11 Tf 0.16 0.31 0.82 rg 1 0 0 1 44 694 Tm (Open Relay dashboard) Tj ET
+BT /B 11 Tf 0.16 0.31 0.82 rg 1 0 0 1 235 694 Tm (View example GitHub incident) Tj ET
+BT /B 17 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 663 Tm (Run the app) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 642 Tm (1. Open Relay. Confirm the mode is Normal and fallback is Off.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 626 Tm (2. For incident controls, run .\\scripts\\open-presenter.ps1 from the project folder) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 610 Tm (    on the configured team machine. Use the browser tab it opens \(four hours\).) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 594 Tm (3. Click Send one payment. In Recent activity \(PKT\), point out Settled.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 578 Tm (4. Select Gateway timeout and send one payment. Show the failure outcome.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 562 Tm (5. Enable fallback, send another payment, and show Queued.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 546 Tm (6. Click Clear failures, then Disable fallback. Send one more payment and show Settled.) Tj ET
+0.92 0.95 1 rg 44 480 507 52 re f
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 55 513 Tm (For a short presentation, use a recorded Fired email and example GitHub issue.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 55 497 Tm (A new Azure alert may take several minutes. Fallback leaves earlier transfers pending.) Tj ET
+BT /B 17 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 451 Tm (Baseline  /  15 marks) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 429 Tm (Relay runs on Azure App Service and sends telemetry to Application Insights) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 413 Tm (and Log Analytics. Azure Monitor emails the team when it sees more than five) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 397 Tm (HTTP 5xx errors in five minutes or an average response time above two seconds) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 381 Tm (over five minutes. Show a Metrics or KQL result, a fired rule, and its inbox email.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 365 Tm (Both baseline rules fired and sent Fired and Resolved emails.) Tj ET
+BT /B 17 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 326 Tm (Above and beyond  /  up to 35 total) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 304 Tm (On salary day, the web app can still be reachable while transfers fail. Relay) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 288 Tm (alerts on low payment success, no payment activity, and gateway failures.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 272 Tm (Live alerts opened GitHub incidents with severity and failed payment value.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 256 Tm (Relay enabled fallback automatically and emailed the operator when recovery) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 240 Tm (could not be verified. A live run recorded 30 failures and 140 queued payments.) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 224 Tm (After normal processing resumed, 20 new test payments settled.) Tj ET
+0.92 0.95 1 rg 44 132 507 62 re f
+BT /B 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 55 175 Tm (How to describe closure) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 55 157 Tm (A team member starts the follow-up check. It verifies health and recent) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 55 141 Tm (settlements, posts the evidence, and closes eligible issues \(#1, #2, and #3\).) Tj ET
+BT /B 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 102 Tm (One line for the presentation) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 84 Tm (Azure tells us when the app struggles. Relay shows the impact on payments and) Tj ET
+BT /R 11 Tf 0.11 0.16 0.26 rg 1 0 0 1 44 68 Tm (starts an incident response the team can follow.) Tj ET
+0.86 0.89 0.94 rg 44 49 507 1 re f
+BT /B 9 Tf 0.32 0.38 0.50 rg 1 0 0 1 44 32 Tm (RELAY  /  MEMBER HANDOUT) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Link /Rect [44 691 180 706] /Border [0 0 0] /A << /S /URI /URI (https://relay-autoops-eraza04-20261210.azurewebsites.net/) >> >>
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Link /Rect [235 691 425.4 706] /Border [0 0 0] /A << /S /URI /URI (https://github.com/eraza04/relay-autoops/issues/3) >> >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000271 00000 n 
+0000000341 00000 n 
+0000000416 00000 n 
+0000004650 00000 n 
+0000004820 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+4985
+%%EOF

@@ -1,0 +1,150 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [6 0 R 8 0 R 10 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 2941 >>
+stream
+0.07 0.12 0.25 rg 0 650 595 192 re f
+0.16 0.31 0.82 rg 44 775 32 32 re f
+BT /F2 20 Tf 1 1 1 rg 1 0 0 1 54 783 Tm (R) Tj ET
+BT /F2 16 Tf 1 1 1 rg 1 0 0 1 87 785 Tm (Relay) Tj ET
+BT /F2 10 Tf 0.70 0.78 1 rg 1 0 0 1 44 749 Tm (01 / PROJECT OVERVIEW) Tj ET
+BT /F2 32 Tf 1 1 1 rg 1 0 0 1 44 710 Tm (The story behind Relay) Tj ET
+BT /F1 12 Tf 0.82 0.87 0.97 rg 1 0 0 1 45 679 Tm (How payment monitoring turns an outage into an actionable incident) Tj ET
+0.87 0.90 0.95 rg 44 51 507 1 re f
+BT /F2 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 33 Tm (RELAY  /  CLOUD COMPUTING TASK 3) Tj ET
+BT /F1 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 527 33 Tm (1 / 3) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 611 Tm (What problem does Relay solve?) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 588 Tm (During a salary-day rush, a payment gateway can become slow or fail while the web) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 571 Tm (app is still running. Relay helps the operator notice the difference, understand) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 554 Tm (the impact, and decide how to respond.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 518 Tm (The baseline: monitor and notify) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 495 Tm (Azure Application Insights records requests and payment events. Azure Monitor) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 478 Tm (checks for more than 5 HTTP 5xx errors in 5 minutes or an average response time) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 461 Tm (above 2 seconds. An action group emails the operator.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 425 Tm (The extra credit: act on business impact) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 402 Tm (Relay also monitors low payment success, no payment activity, and gateway failures.) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 385 Tm (A business alert can open a GitHub issue, invoke recovery, and send an escalation) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 368 Tm (email when settlement cannot be verified.) Tj ET
+0.94 0.96 1 rg 44 250 507 92 re f
+0.16 0.31 0.82 rg 44 250 4 92 re f
+BT /F2 14 Tf 0.16 0.31 0.82 rg 1 0 0 1 58 320 Tm (Illustrative exposure: Rs 7.5 million per failed minute) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 299 Tm (Assume 500 payment attempts per minute at Rs 15,000 each. The result is) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 282 Tm (potential payment value at risk. The dashboard separately shows the amount) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 265 Tm (attached to recorded failures.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 202 Tm (The evidence you already have) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 179 Tm (All five Azure rules fired. The baseline emails arrived, GitHub issues were opened) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 162 Tm (automatically, fallback was activated, and an escalation email reached the inbox.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2783 >>
+stream
+0.07 0.12 0.25 rg 0 650 595 192 re f
+0.16 0.31 0.82 rg 44 775 32 32 re f
+BT /F2 20 Tf 1 1 1 rg 1 0 0 1 54 783 Tm (R) Tj ET
+BT /F2 16 Tf 1 1 1 rg 1 0 0 1 87 785 Tm (Relay) Tj ET
+BT /F2 10 Tf 0.70 0.78 1 rg 1 0 0 1 44 749 Tm (02 / DASHBOARD WALKTHROUGH) Tj ET
+BT /F2 32 Tf 1 1 1 rg 1 0 0 1 44 710 Tm (Read the dashboard) Tj ET
+BT /F1 12 Tf 0.82 0.87 0.97 rg 1 0 0 1 45 679 Tm (What the numbers and controls mean during a failure) Tj ET
+0.87 0.90 0.95 rg 44 51 507 1 re f
+BT /F2 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 33 Tm (RELAY  /  CLOUD COMPUTING TASK 3) Tj ET
+BT /F1 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 527 33 Tm (2 / 3) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 611 Tm (Settlement rate and settled payments) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 588 Tm (The rate uses settled and failed attempts from the current session. A settled) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 571 Tm (payment completed processing. The target is 95%. Session totals retain earlier) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 554 Tm (failures after you restore normal mode.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 518 Tm (Pending settlement and failed payment value) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 495 Tm (Pending shows payments accepted into fallback. They still await settlement. Failed) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 478 Tm (payment value is the sum of recorded failed attempts for the session.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 442 Tm (Incident controls) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 419 Tm (Gateway timeout introduces a delay and failure. Gateway errors fail a portion of) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 402 Tm (requests. Application errors simulate an internal fault. Clear failures restores) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 385 Tm (normal gateway behavior. Disable fallback to resume settlement.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 349 Tm (Recent activity in Pakistan Standard Time) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 326 Tm (Submitted means Relay received an attempt. Settled means it completed. Queued means) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 309 Tm (it was accepted into fallback. A failure row shows its reason. Time is displayed in) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 292 Tm (PKT.) Tj ET
+0.94 0.96 1 rg 44 178 507 92 re f
+0.16 0.31 0.82 rg 44 178 4 92 re f
+BT /F2 14 Tf 0.16 0.31 0.82 rg 1 0 0 1 58 248 Tm (Open presenter controls without typing a secret) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 227 Tm (From the project folder, run .\\scripts\\open-presenter.ps1. The browser opens) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 210 Tm (with four hours of access to the incident controls.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 3080 >>
+stream
+0.07 0.12 0.25 rg 0 650 595 192 re f
+0.16 0.31 0.82 rg 44 775 32 32 re f
+BT /F2 20 Tf 1 1 1 rg 1 0 0 1 54 783 Tm (R) Tj ET
+BT /F2 16 Tf 1 1 1 rg 1 0 0 1 87 785 Tm (Relay) Tj ET
+BT /F2 10 Tf 0.70 0.78 1 rg 1 0 0 1 44 749 Tm (03 / PRESENTATION GUIDE) Tj ET
+BT /F2 32 Tf 1 1 1 rg 1 0 0 1 44 710 Tm (Show one incident) Tj ET
+BT /F1 12 Tf 0.82 0.87 0.97 rg 1 0 0 1 45 679 Tm (A short walkthrough you can deliver in class) Tj ET
+0.87 0.90 0.95 rg 44 51 507 1 re f
+BT /F2 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 33 Tm (RELAY  /  CLOUD COMPUTING TASK 3) Tj ET
+BT /F1 9 Tf 0.31 0.37 0.49 rg 1 0 0 1 527 33 Tm (3 / 3) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 611 Tm (1. Start healthy) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 588 Tm (Open Relay. Send one payment and show its Settled outcome in Recent activity.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 552 Tm (2. Introduce a gateway timeout) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 529 Tm (Choose Gateway timeout and send a batch. Show failures in Recent activity. For a) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 512 Tm (short presentation, have fired alert evidence ready because Azure evaluation and) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 495 Tm (ingestion take time.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 459 Tm (3. Show detection and mitigation) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 436 Tm (Open the alert email and GitHub issue #3. Show fallback queueing and, if recovery) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 419 Tm (verification fails, the escalation email. Explain that queued payments await) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 402 Tm (settlement.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 366 Tm (4. Restore and verify) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 343 Tm (Clear failures, disable fallback, and send fresh payments. Show that they settle.) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 326 Tm (Azure can mark an alert resolved when its threshold clears. GitHub closure also) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 309 Tm (requires settlement verification.) Tj ET
+BT /F2 16 Tf 0.09 0.14 0.24 rg 1 0 0 1 44 273 Tm (5. Explain how the issues closed) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 250 Tm (The on-demand follow-up checked Azure resolution, normal health, and fresh settled) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 233 Tm (payments. It posted its findings and closed issues #1, #2, and #3. An operator) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 44 216 Tm (still starts the follow-up.) Tj ET
+0.94 0.96 1 rg 44 102 507 92 re f
+0.16 0.31 0.82 rg 44 102 4 92 re f
+BT /F2 14 Tf 0.16 0.31 0.82 rg 1 0 0 1 58 172 Tm (What you can claim) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 151 Tm (Live detection, issue creation, fallback, escalation and verified follow-up) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 134 Tm (closure. Automatic follow-up triggering and three measured recovery runs) Tj ET
+BT /F1 12 Tf 0.31 0.37 0.49 rg 1 0 0 1 58 117 Tm (remain to be demonstrated.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000198 00000 n 
+0000000273 00000 n 
+0000003265 00000 n 
+0000003401 00000 n 
+0000006235 00000 n 
+0000006371 00000 n 
+0000009502 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+9639
+%%EOF

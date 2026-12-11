@@ -157,3 +157,7 @@
 
 - Reworked the payment dashboard for the presentation with a service status header, four payment metrics, incident controls, and a PKT activity table with distinct payment outcomes. Removed demo terminology from the interface. Kept the payment API, presenter authorization, and telemetry contract.
 - Node syntax validation passed. Uploaded the updated server file to the existing Relay App Service and restarted the app.
+
+## Google Sheets payment register
+
+- Added payment references for all outcomes and optional background export to a Payments tab. Live Sheets access and delivery remain pending service account configuration.
