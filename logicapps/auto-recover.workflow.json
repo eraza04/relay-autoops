@@ -300,28 +300,284 @@
             },
             "else": {
               "actions": {
-                "Comment_keep_unverified_open": {
-                  "type": "Http",
-                  "inputs": {
-                    "method": "POST",
-                    "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(triggerBody()?['issueNumber']), '/comments')",
-                    "headers": {
-                      "Accept": "application/vnd.github+json",
-                      "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
-                      "X-GitHub-Api-Version": "2022-11-28",
-                      "User-Agent": "relay-autoops-recovery"
-                    },
-                    "body": {
-                      "body": "Azure Monitor sent the resolved notification, but this issue lacks successful auto-recovery verification or is marked needs-human. The issue remains open for review."
-                    }
-                  },
+                "Followup_if_matching_open_issue": {
+                  "type": "If",
+                  "expression": "@and(equals(body('Get_issue_status')?['state'], 'open'), contains(coalesce(body('Get_issue_status')?['body'], ''), concat('<!-- relay-alert-id: ', triggerBody()?['alertId'], ' -->')), contains(toLower(string(body('Get_issue_status')?['labels'])), 'auto-opened'), contains(toLower(string(body('Get_issue_status')?['labels'])), 'incident'))",
                   "runAfter": {},
-                  "runtimeConfiguration": {
-                    "secureData": {
-                      "properties": [
-                        "inputs",
-                        "outputs"
-                      ]
+                  "actions": {
+                    "Followup_started": {
+                      "type": "Compose",
+                      "inputs": "@utcNow()",
+                      "runAfter": {}
+                    },
+                    "Followup_until_verified": {
+                      "type": "Until",
+                      "expression": "@equals(variables('followupVerified'), true)",
+                      "limit": {
+                        "count": 8,
+                        "timeout": "PT12M"
+                      },
+                      "runAfter": {
+                        "Followup_started": [
+                          "Succeeded"
+                        ]
+                      },
+                      "actions": {
+                        "Followup_wait": {
+                          "type": "Wait",
+                          "inputs": {
+                            "interval": {
+                              "count": 75,
+                              "unit": "Second"
+                            }
+                          },
+                          "runAfter": {}
+                        },
+                        "Followup_health": {
+                          "type": "Http",
+                          "runAfter": {
+                            "Followup_wait": [
+                              "Succeeded"
+                            ]
+                          },
+                          "inputs": {
+                            "method": "GET",
+                            "uri": "@concat(parameters('appUrl'), '/health')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          }
+                        },
+                        "Followup_sample": {
+                          "type": "Http",
+                          "runAfter": {
+                            "Followup_wait": [
+                              "Succeeded"
+                            ]
+                          },
+                          "inputs": {
+                            "method": "POST",
+                            "uri": "@concat('https://api.loganalytics.io/v1/workspaces/', parameters('workspaceId'), '/query')",
+                            "headers": {
+                              "Content-Type": "application/json"
+                            },
+                            "authentication": {
+                              "type": "ManagedServiceIdentity",
+                              "audience": "https://api.loganalytics.io"
+                            },
+                            "retryPolicy": {
+                              "type": "none"
+                            },
+                            "body": {
+                              "query": "@concat('AppEvents | where TimeGenerated > datetime(', outputs('Followup_started'), ') and TimeGenerated > ago(6m) and TimeGenerated <= ago(1m) | where Name in (\"payment_success\",\"payment_failed\",\"failure_mode_changed\",\"fallback_changed\") | summarize settled=countif(Name==\"payment_success\" and tostring(Properties.reason)!=\"queued_fallback\"), failed=countif(Name==\"payment_failed\"), queued=countif(Name==\"payment_success\" and tostring(Properties.reason)==\"queued_fallback\"), changes=countif(Name in (\"failure_mode_changed\",\"fallback_changed\")) | extend attempts=settled+failed+queued | extend rate=iff(attempts==0,0.0,100.0*settled/attempts)')"
+                            }
+                          }
+                        },
+                        "Followup_if_healthy": {
+                          "type": "If",
+                          "runAfter": {
+                            "Followup_health": [
+                              "Succeeded"
+                            ],
+                            "Followup_sample": [
+                              "Succeeded"
+                            ]
+                          },
+                          "expression": "@and(and(equals(body('Followup_health')?['status'], 'healthy'), equals(body('Followup_health')?['app'], 'healthy'), equals(body('Followup_health')?['mockGateway'], 'healthy'), equals(body('Followup_health')?['paymentMode'], 'normal')), greaterOrEquals(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[0], 3), equals(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[2], 0), equals(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[3], 0), greaterOrEquals(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[5], 95.0))",
+                          "actions": {
+                            "Followup_save_evidence": {
+                              "type": "SetVariable",
+                              "runAfter": {},
+                              "inputs": {
+                                "name": "followupEvidence",
+                                "value": "@concat('After Azure resolved the alert, Relay verified normal app and gateway health and observed ', string(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[0]), ' settled payments and ', string(body('Followup_sample')?['tables']?[0]?['rows']?[0]?[1]), ' failures, with no queued payments in the verification window. Verified at ', utcNow(), ' UTC. The original incident MTTR was not measured.')"
+                              }
+                            },
+                            "Followup_mark_verified": {
+                              "type": "SetVariable",
+                              "runAfter": {
+                                "Followup_save_evidence": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "inputs": {
+                                "name": "followupVerified",
+                                "value": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Followup_if_verified": {
+                      "type": "If",
+                      "expression": "@equals(variables('followupVerified'), true)",
+                      "runAfter": {
+                        "Followup_until_verified": [
+                          "Succeeded",
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      },
+                      "actions": {
+                        "Followup_latest_issue": {
+                          "type": "Http",
+                          "inputs": {
+                            "method": "GET",
+                            "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(triggerBody()?['issueNumber']))",
+                            "headers": {
+                              "Accept": "application/vnd.github+json",
+                              "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                              "X-GitHub-Api-Version": "2022-11-28",
+                              "User-Agent": "relay-autoops-recovery"
+                            }
+                          },
+                          "runAfter": {},
+                          "runtimeConfiguration": {
+                            "secureData": {
+                              "properties": [
+                                "inputs",
+                                "outputs"
+                              ]
+                            }
+                          }
+                        },
+                        "Followup_latest_health": {
+                          "type": "Http",
+                          "runAfter": {
+                            "Followup_latest_issue": [
+                              "Succeeded"
+                            ]
+                          },
+                          "inputs": {
+                            "method": "GET",
+                            "uri": "@concat(parameters('appUrl'), '/health')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          }
+                        },
+                        "Followup_if_still_eligible": {
+                          "type": "If",
+                          "expression": "@and(and(equals(body('Followup_latest_issue')?['state'], 'open'), contains(coalesce(body('Followup_latest_issue')?['body'], ''), concat('<!-- relay-alert-id: ', triggerBody()?['alertId'], ' -->')), contains(toLower(string(body('Followup_latest_issue')?['labels'])), 'auto-opened'), contains(toLower(string(body('Followup_latest_issue')?['labels'])), 'incident')), and(equals(body('Followup_latest_health')?['status'], 'healthy'), equals(body('Followup_latest_health')?['app'], 'healthy'), equals(body('Followup_latest_health')?['mockGateway'], 'healthy'), equals(body('Followup_latest_health')?['paymentMode'], 'normal')))",
+                          "runAfter": {
+                            "Followup_latest_health": [
+                              "Succeeded"
+                            ]
+                          },
+                          "actions": {
+                            "Followup_label_names": {
+                              "type": "Select",
+                              "runAfter": {},
+                              "inputs": {
+                                "from": "@body('Followup_latest_issue')?['labels']",
+                                "select": "@item()?['name']"
+                              }
+                            },
+                            "Followup_keep_labels": {
+                              "type": "Query",
+                              "runAfter": {
+                                "Followup_label_names": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "inputs": {
+                                "from": "@body('Followup_label_names')",
+                                "where": "@not(equals(item(), 'needs-human'))"
+                              }
+                            },
+                            "Followup_close": {
+                              "type": "Http",
+                              "runAfter": {
+                                "Followup_keep_labels": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "runtimeConfiguration": {
+                                "secureData": {
+                                  "properties": [
+                                    "inputs",
+                                    "outputs"
+                                  ]
+                                }
+                              },
+                              "inputs": {
+                                "method": "PATCH",
+                                "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(triggerBody()?['issueNumber']))",
+                                "headers": {
+                                  "Accept": "application/vnd.github+json",
+                                  "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                                  "X-GitHub-Api-Version": "2022-11-28",
+                                  "User-Agent": "relay-autoops-recovery"
+                                },
+                                "body": {
+                                  "state": "closed",
+                                  "state_reason": "completed",
+                                  "labels": "@union(body('Followup_keep_labels'), createArray('auto-resolved'))"
+                                }
+                              }
+                            },
+                            "Followup_comment": {
+                              "type": "Http",
+                              "runAfter": {
+                                "Followup_close": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "runtimeConfiguration": {
+                                "secureData": {
+                                  "properties": [
+                                    "inputs",
+                                    "outputs"
+                                  ]
+                                }
+                              },
+                              "inputs": {
+                                "method": "POST",
+                                "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(triggerBody()?['issueNumber']), '/comments')",
+                                "headers": {
+                                  "Accept": "application/vnd.github+json",
+                                  "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                                  "X-GitHub-Api-Version": "2022-11-28",
+                                  "User-Agent": "relay-autoops-recovery"
+                                },
+                                "body": {
+                                  "body": "@variables('followupEvidence')"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Comment_keep_unverified_open": {
+                            "type": "Http",
+                            "inputs": {
+                              "method": "POST",
+                              "uri": "@concat('https://api.github.com/repos/eraza04/relay-autoops/issues/', string(triggerBody()?['issueNumber']), '/comments')",
+                              "headers": {
+                                "Accept": "application/vnd.github+json",
+                                "Authorization": "@{concat('Bearer ', parameters('githubToken'))}",
+                                "X-GitHub-Api-Version": "2022-11-28",
+                                "User-Agent": "relay-autoops-recovery"
+                              },
+                              "body": {
+                                "body": "Azure Monitor sent the resolved notification, but this issue lacks successful auto-recovery verification or is marked needs-human. The issue remains open for review."
+                              }
+                            },
+                            "runAfter": {},
+                            "runtimeConfiguration": {
+                              "secureData": {
+                                "properties": [
+                                  "inputs",
+                                  "outputs"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -1305,6 +1561,28 @@
               }
             }
           }
+        },
+        "runAfter": {
+          "Initialize_followup_verified": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Initialize_followup_verified": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "followupVerified",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "name": "followupEvidence",
+              "type": "string",
+              "value": ""
+            }
+          ]
         },
         "runAfter": {}
       }

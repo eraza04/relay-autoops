@@ -28,6 +28,8 @@ To use the dashboard controls without typing a secret, run `powershell -File scr
 
 ### Verify an open incident after Azure resolves its alert
 
+For a new Azure Resolved notification, Relay automatically rechecks an open incident for about ten minutes. Leave Relay in normal mode and send fresh payments while the follow-up is active. The workflow checks normal health, at least three settled payments, a settlement rate of at least 95%, and no queued payments or mode changes in the sample before closing the issue. Earlier Resolved notifications are not replayed automatically.
+
 Restore normal mode, send a fresh batch of synthetic payments, and allow time for Application Insights to ingest them. From the project folder, run `./scripts/verify-and-close-incidents.ps1 -IssueNumber 3` to preview eligibility. Add `-Apply` to let the script add its evidence comment and close the issue if verification passes. Replace 3 with the incident number you want to check.
 
 The check requires an open Relay incident with a recorded Azure resolution, normal app and gateway health, at least three fresh settled payments, at least 95% settlement, and no queued payments or control changes in the verification window. This follow-up runs on demand. Its comment reports the observed evidence and leaves the original MTTR unspecified.

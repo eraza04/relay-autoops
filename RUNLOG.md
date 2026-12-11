@@ -161,3 +161,8 @@
 ## Google Sheets payment register
 
 - Added payment references for all outcomes and optional background export to a Payments tab. Live Sheets access and delivery remain pending service account configuration.
+
+## Automatic post-resolution verification
+
+- Added a bounded follow-up to the resolved alert branch. It checks fresh settled payments and normal health before closing the matching open issue and posting verification evidence. It does not measure the original incident MTTR.
+- The static workflow contracts passed. Azure accepted the updated workflow deployment and both incident workflows were enabled. Resolved alerts delivered before this update do not automatically start a new run.
